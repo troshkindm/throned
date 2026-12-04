@@ -138,12 +138,13 @@ RuntimeStatsWidget::RuntimeStatsWidget(QWidget* parent) : QWidget(parent), ui(ne
         setStyleSheet(QStringLiteral(
                           "QWidget#RuntimeStatsWidget { background: transparent; }"
                           "QFrame#cpuChartCard, QFrame#ramChartCard, QFrame#groupRunning {"
-                          " background: %1; border: 1px solid %2; border-radius: 7px; }"
+                          " background: %1; border: 1px solid %2; border-radius: %5px; }"
                           "QLabel { background: transparent; border: none; color: %3; }"
                           "QLabel#cpuChartTitle, QLabel#ramChartTitle, QLabel#runningTitle { color: %4; font-weight: 600; }"
                           "QLabel#vThroneCpu, QLabel#vThroneRam, QLabel#vCfgName { color: %3; font-weight: 600; }"
                           "QLabel#labelPing, QLabel#labelOutIp, QLabel#labelCountry, QWidget#runtimeFooter QLabel { color: %4; }")
-                          .arg(colors.window.name(), colors.border.name(), colors.text.name(), colors.textMuted.name()));
+                          .arg(colors.window.name(), colors.border.name(), colors.text.name(), colors.textMuted.name())
+                          .arg(colors.radiusPanel));
         ui->labelThroneName->setText(runtimeProcessName(colors.accent, QStringLiteral("Throned"), runtimeThronePrivilege()));
         ui->labelRamThroneName->setText(runtimeProcessName(colors.accent, QStringLiteral("Throned"), {}));
         for (auto* label: {ui->labelCoreName, ui->labelRamCoreName})
@@ -577,8 +578,9 @@ void RuntimeStatsWidget::probeEgress() {
             if (ok && !res.results.empty()) {
                 const int lat = res.results[0].latency_ms.value();
                 const auto vpnText = lat > 0 ? QString() : Stats::LiveVpnConnectOkText();
-                pingText = lat > 0 ? QStringLiteral("%1 ms").arg(lat)
-                                   : (vpnText.isEmpty() ? RuntimeStatsWidget::tr("Unavailable") : vpnText);
+                const auto failed = res.results[0].inconclusive.value() ? RuntimeStatsWidget::tr("Unknown")
+                                                                        : RuntimeStatsWidget::tr("Unavailable");
+                pingText = lat > 0 ? QStringLiteral("%1 ms").arg(lat) : (vpnText.isEmpty() ? failed : vpnText);
             } else {
                 pingText = RuntimeStatsWidget::tr("N/A");
             }

@@ -15,7 +15,6 @@
 #include <QScopeGuard>
 #include <QThreadPool>
 
-#include "include/database/GroupsRepo.h"
 #include "include/database/IpListsRepo.h"
 #include "include/database/ProfilesRepo.h"
 #include "include/database/RoutesRepo.h"
@@ -62,6 +61,8 @@ GenerateServerless generateServerlessReason(const std::shared_ptr<Profile> &prof
         return GenerateServerless::NoServer;
     if (const auto *hy = profile->Hysteria(); hy != nullptr && hy->RealmActive())
         return GenerateServerless::Realm;
+    if (const auto *so = profile->Socks(); so != nullptr && so->use_gateway)
+        return GenerateServerless::Gateway;
     return GenerateServerless::None;
 }
 
@@ -73,7 +74,7 @@ std::shared_ptr<Profile> generateEndpointApply(const std::shared_ptr<Profile> &e
     }
     std::shared_ptr<Profile> clone;
     if (generateServerlessReason(ent) == GenerateServerless::None) {
-        const auto source = EffectiveEndpointSource(*ent);
+        const auto &source = ent->endpoint;
         const auto resolution = ResolveEndpointSource(source);
         if (!resolution.address.isEmpty()) {
             clone = CloneProfileWithServer(ent, resolution.address, resolution.port);
@@ -269,6 +270,8 @@ QString scanCloneBlocker(const std::shared_ptr<Profile> &profile) {
             return QObject::tr("%1 profiles have no single server to scan").arg(profile->type);
         case GenerateServerless::Realm:
             return QObject::tr("Hysteria2 realm profiles have no fixed server to scan");
+        case GenerateServerless::Gateway:
+            return QObject::tr("SOCKS profiles that use the network gateway have no fixed server to scan");
         case GenerateServerless::None:
             break;
     }
@@ -356,8 +359,6 @@ QString EndpointResolution::DisplayTarget() const {
 }
 
 EndpointResolution ResolveEndpointSource(const EndpointSource &source) {
-    if (source.mode == EndpointSource::Mode::Address)
-        return {source.address.trimmed(), 0, QObject::tr("the group's fixed address"), {}};
     if (source.mode != EndpointSource::Mode::IpList) return {};
 
     auto *cache = generateEndpointCache;
@@ -379,12 +380,6 @@ EndpointResolution ResolveEndpointSource(const EndpointSource &source) {
     return res;
 }
 
-EndpointSource EffectiveEndpointSource(const Profile &profile) {
-    if (profile.endpoint.mode != EndpointSource::Mode::Inherit) return profile.endpoint;
-    const auto group = dataManager->groupsRepo->GetGroup(profile.gid);
-    return group != nullptr ? group->endpoint : EndpointSource{};
-}
-
 QString EndpointOverrideBlocker(const std::shared_ptr<Profile> &profile) {
     switch (generateServerlessReason(profile)) {
         case GenerateServerless::Missing:
@@ -393,6 +388,8 @@ QString EndpointOverrideBlocker(const std::shared_ptr<Profile> &profile) {
             return QObject::tr("%1 profiles have no single server address to replace").arg(profile->type);
         case GenerateServerless::Realm:
             return QObject::tr("Hysteria2 realm profiles have no fixed server address to replace");
+        case GenerateServerless::Gateway:
+            return QObject::tr("SOCKS profiles that use the network gateway have no fixed server address to replace");
         case GenerateServerless::None:
             break;
     }
@@ -405,8 +402,7 @@ QHash<int, EndpointResolution> generateDisplayLists;
 
 EndpointResolution generateDisplayEndpoint(const std::shared_ptr<Profile> &profile) {
     if (generateServerlessReason(profile) != GenerateServerless::None) return {};
-    const auto source = EffectiveEndpointSource(*profile);
-    if (source.mode == EndpointSource::Mode::Address) return {source.address.trimmed()};
+    const auto &source = profile->endpoint;
     if (source.mode != EndpointSource::Mode::IpList) return {};
     {
         QMutexLocker locker(&generateDisplayListsMutex);

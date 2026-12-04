@@ -250,7 +250,7 @@ QPushButton#simpleSheetAllowance { border: none; background: transparent; color:
 QPushButton#simpleSheetAllowance:hover { color: #F1F3F5; }
 QProgressBar#simpleSheetAllowanceBar { border: none; border-radius: 1px; background: #2F3136; }
 QProgressBar#simpleSheetAllowanceBar::chunk { border-radius: 1px; background: #237AE9; }
-QPushButton#simpleSheetAction { border: none; border-radius: 9px; background: #222529; color: #A4ABB4; padding: 7px 10px; }
+QPushButton#simpleSheetAction { border: none; border-radius: %RADIUS_CONTROL%px; background: #222529; color: #A4ABB4; padding: 7px 10px; }
 QPushButton#simpleSheetAction:hover { background: #292D33; color: #F1F3F5; }
 QListView#simpleSheetList { background: transparent; border: none; outline: none; }
 QLabel#simpleOptionTitle { font-weight: 600; color: #F1F3F5; background: transparent; }
@@ -258,7 +258,7 @@ QLabel#simpleOptionBadge { color: #2EBC75; font-size: 11px; font-weight: 600; ba
 QLabel#simpleOptionText { color: #A4ABB4; background: transparent; }
 QLabel#simpleOptionNote { color: #747C86; font-size: 12px; background: transparent; }
 QLabel#simpleElevationText { color: #F1F3F5; background: transparent; }
-QPushButton#simpleElevationButton { border: none; border-radius: 8px; background: #D9A441; color: #1B1E23; font-weight: 600; padding: 6px 12px; }
+QPushButton#simpleElevationButton { border: none; border-radius: %RADIUS_CONTROL%px; background: #D9A441; color: #1B1E23; font-weight: 600; padding: 6px 12px; }
 )");
 } // namespace
 

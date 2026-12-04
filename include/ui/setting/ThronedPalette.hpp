@@ -43,6 +43,12 @@ struct ThronedThemeColors {
     // Retro equalizer instead of the smooth filled area on the throughput chart.
     bool chartBars = false;
     bool dark = true;
+    // Corner radii in px, one per plane: a card, a control on it, an item nested in either, a tag.
+    int radiusPanel = 12;
+    int radiusControl = 8;
+    int radiusItem = 6;
+    // Qt squares any corner wider than half the widget, so a tag has to stay at least twice this tall.
+    int radiusPill = 9;
 };
 
 // A skin is a palette plus the things a palette cannot say: its own stylesheet
@@ -240,6 +246,10 @@ inline QStringList ThemeNames() {
 inline QString Resolve(const QString &styleSheetTemplate, const ThronedThemeColors &colors, int baseFontPx) {
     QString result = styleSheetTemplate;
     result.replace(QStringLiteral("%BASE_FONT_PX%"), QString::number(baseFontPx));
+    result.replace(QStringLiteral("%RADIUS_PANEL%"), QString::number(colors.radiusPanel));
+    result.replace(QStringLiteral("%RADIUS_CONTROL%"), QString::number(colors.radiusControl));
+    result.replace(QStringLiteral("%RADIUS_ITEM%"), QString::number(colors.radiusItem));
+    result.replace(QStringLiteral("%RADIUS_PILL%"), QString::number(colors.radiusPill));
 
     static const QStringList windowTokens{"#1B1E23"};
     static const QStringList surfaceTokens{"#171B21", "#14181E"};

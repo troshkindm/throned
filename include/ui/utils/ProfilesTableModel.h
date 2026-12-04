@@ -123,6 +123,8 @@ public:
 
     // The first pinnedCount ids are the group's pinned profiles.
     void refreshTable(const QList<int> &ids, int pinnedCount, bool mayNeedReset = false);
+    // A bare bool would land in pinnedCount and silently skip the reset.
+    void refreshTable(const QList<int> &ids, bool mayNeedReset) = delete;
 
     void refreshProfileId(int profileId);
 

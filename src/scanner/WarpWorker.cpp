@@ -47,6 +47,20 @@ constexpr int kWarpWorkerPerPrefix = 16;
 // A batch lasts as long as its slowest tunnel, and a failing one takes the whole data check bound.
 constexpr int kWarpWorkerDataBatch = 4;
 constexpr int kWarpWorkerDataTimeoutMs = 3000;
+// The slow pass: a handshake may take seconds, a lossy link needs a second try, and fewer TLS handshakes share it.
+constexpr int kWarpWorkerSlowHandshakeTimeoutMs = 3000;
+constexpr int kWarpWorkerSlowMasqueHandshakeTimeoutMs = 4000;
+constexpr int kWarpWorkerSlowAttempts = 2;
+constexpr int kWarpWorkerSlowMasqueConcurrency = 8;
+constexpr int kWarpWorkerSlowDiscoveryAddresses = 6;
+constexpr int kWarpWorkerSlowMasqueDiscoveryAddresses = 2;
+constexpr int kWarpWorkerSlowDataTimeoutMs = 8000;
+constexpr int kWarpWorkerSlowRecheck = 8;
+// A fast pass with nothing confirmed by either limit leaves the rest of the budget to the slow pass.
+constexpr qint64 kWarpWorkerFastPassMs = 40000;
+constexpr int kWarpWorkerFastDataFailures = 8;
+constexpr qint64 kWarpWorkerSlowMinMs = 20000;
+constexpr qint64 kWarpWorkerSlowFallbackMinMs = 30000;
 constexpr int kWarpWorkerStopAfter = 5;
 constexpr qint64 kWarpWorkerQuietMs = 10000;
 // A search's total; its cursor counts the seconds spent.
@@ -96,6 +110,13 @@ bool warpWorkerIsStopped(const QString &error) {
 
 bool warpWorkerIsAborted(const QString &error) {
     return error.contains(QStringLiteral("test aborted")) || error.contains(QStringLiteral("context canceled"));
+}
+
+// A colo is three letters; anything else from the core is dropped.
+QString warpWorkerNode(const QString &colo) {
+    if (colo.size() != 3) return {};
+    const bool letters = std::all_of(colo.cbegin(), colo.cend(), [](QChar c) { return c >= u'A' && c <= u'Z'; });
+    return letters ? colo : QString();
 }
 
 bool warpWorkerIsIpv6(const QString &address) {
@@ -186,6 +207,16 @@ ScanLiveState WarpWorker::LiveState() const {
     state.stopping = stop_.load();
     if (searching_.load()) state.tested = budgetCursor();
     return state;
+}
+
+void WarpWorker::SetNodeFilter(const NodeFilter &filter) {
+    QMutexLocker locker(&mutex_);
+    nodeFilter_ = filter;
+}
+
+NodeFilter WarpWorker::nodeFilter() const {
+    QMutexLocker locker(&mutex_);
+    return nodeFilter_;
 }
 
 void WarpWorker::run() {
@@ -337,10 +368,19 @@ QString WarpWorker::loadPools() {
     return {};
 }
 
-// The profile's own endpoint joins round 1, checked with the settings discovery settled.
 QString WarpWorker::search() {
+    if (auto error = searchPass(); !error.isEmpty() || stop_) return error;
+    if (!confirmedAddresses_.isEmpty() || budgetLeftMs() < kWarpWorkerSlowMinMs) return {};
+    return slowPass();
+}
+
+// The profile's own endpoint joins round 1, checked with the settings discovery settled.
+QString WarpWorker::searchPass() {
     QList<Target> seeds;
-    if (auto error = discoverPorts(seeds); !error.isEmpty() || stop_) return error;
+    // Ports found at the fast pace stay found; only a pass without any looks again.
+    if (ports_.isEmpty()) {
+        if (auto error = discoverPorts(seeds); !error.isEmpty() || stop_) return error;
+    }
     const auto own = warpWorkerHost(base_->outbound->GetAddress());
     int port = base_->outbound->GetPort().toInt();
     if (port <= 0 && isMasque()) port = kWarpWorkerMasqueDefaultPort;
@@ -349,11 +389,32 @@ QString WarpWorker::search() {
     return sampleRounds(seeds);
 }
 
+// On a slow or lossy link the fast pace times out on endpoints that do work.
+QString WarpWorker::slowPass() {
+    slow_ = true;
+    pushLog(ScanManager::tr("Nothing confirmed yet; searching again with longer timeouts"));
+    // Handshake winners whose data check failed or never ran go first.
+    auto recheck = unconfirmed_;
+    for (const auto &candidate: std::as_const(pending_)) {
+        const bool known = std::any_of(recheck.cbegin(), recheck.cend(),
+                                       [&candidate](const Candidate &other) { return other.address == candidate.address; });
+        if (!known) recheck << candidate;
+    }
+    std::stable_sort(recheck.begin(), recheck.end(), &WarpWorker::better);
+    if (recheck.size() > kWarpWorkerSlowRecheck) recheck.resize(kWarpWorkerSlowRecheck);
+    pending_.clear();
+    dataChecked_.clear();
+    addPending(recheck);
+    if (auto error = drainPending(); !error.isEmpty() || stop_) return error;
+    return searchPass();
+}
+
 QString WarpWorker::discoverPorts(QList<Target> &seeds) {
     const bool masque = isMasque();
     const auto &primary = masque ? WarpPresets::kMasquePorts : WarpPresets::kWireGuardPorts;
     // .1 of each /24 answers WireGuard; for MASQUE it is a plain CDN edge.
-    const auto addresses = discoveryAddresses(kWarpWorkerDiscoveryAddresses, !masque);
+    if (!slow_) discoveryHosts_ = discoveryAddresses(kWarpWorkerDiscoveryAddresses, !masque);
+    const auto addresses = slow_ ? slowDiscoveryAddresses() : discoveryHosts_;
     if (addresses.isEmpty()) return {};
     const auto cross = [](const QStringList &hosts, const QList<int> &ports) {
         QList<Target> targets;
@@ -367,8 +428,7 @@ QString WarpWorker::discoverPorts(QList<Target> &seeds) {
     pushLog(ScanManager::tr("Finding open ports on %n address(es)", nullptr, static_cast<int>(addresses.size())));
     const auto usual = cross(addresses, primary);
     QList<Candidate> found;
-    if (auto error = probeTargets(usual, kWarpWorkerDiscoveryAttempts, false, &found); !error.isEmpty() || stop_)
-        return error;
+    if (auto error = probeTargets(usual, true, &found); !error.isEmpty() || stop_) return error;
 
     if (masque) {
         tryHttp2(usual, found);
@@ -376,15 +436,15 @@ QString WarpWorker::discoverPorts(QList<Target> &seeds) {
     } else {
         // Junk on the usual ports comes before the rarer ports: where plain WireGuard is blocked, it answers within seconds.
         if (auto error = tryJunk(usual, found); !error.isEmpty() || stop_) return error;
-        if (found.isEmpty() && !stopRuleMet()) {
+        // At the slow pace the rarer ports take two long waves each for plain and junk, so one address and only with room left.
+        if (found.isEmpty() && !stopRuleMet() && (!slow_ || budgetLeftMs() >= kWarpWorkerSlowFallbackMinMs)) {
             QList<int> extra;
             for (const int port: WarpPresets::kWireGuardAllPorts) {
                 if (!primary.contains(port)) extra << port;
             }
-            const auto rest = cross(addresses.mid(0, kWarpWorkerFallbackAddresses), extra);
+            const auto rest = cross(addresses.mid(0, slow_ ? 1 : kWarpWorkerFallbackAddresses), extra);
             pushLog(ScanManager::tr("None of the usual ports answered; trying %n more", nullptr, static_cast<int>(extra.size())));
-            if (auto error = probeTargets(rest, kWarpWorkerDiscoveryAttempts, false, &found); !error.isEmpty() || stop_)
-                return error;
+            if (auto error = probeTargets(rest, true, &found); !error.isEmpty() || stop_) return error;
             if (auto error = tryJunk(rest, found); !error.isEmpty() || stop_) return error;
         }
     }
@@ -417,6 +477,25 @@ QString WarpWorker::discoverPorts(QList<Target> &seeds) {
     return {};
 }
 
+// The fast pass's first discovery addresses again (WireGuard's .1 anchors lead), alternating families so both get a try.
+QStringList WarpWorker::slowDiscoveryAddresses() const {
+    const int count = isMasque() ? kWarpWorkerSlowMasqueDiscoveryAddresses : kWarpWorkerSlowDiscoveryAddresses;
+    QStringList v4;
+    QStringList v6;
+    for (const auto &host: discoveryHosts_) {
+        if (!warpWorkerIsIpv6(host))
+            v4 << host;
+        else if (ipv6Allowed_)
+            v6 << host;
+    }
+    QStringList picked;
+    for (qsizetype i = 0; picked.size() < count && (i < v4.size() || i < v6.size()); ++i) {
+        if (i < v4.size()) picked << v4[i];
+        if (i < v6.size() && picked.size() < count) picked << v6[i];
+    }
+    return picked;
+}
+
 // Only for a profile without AmneziaWG of its own: an answer to Throne's junk switches the run to it.
 QString WarpWorker::tryJunk(const QList<Target> &targets, QList<Candidate> &found) {
     const auto *wireguard = base_->Wireguard();
@@ -426,8 +505,7 @@ QString WarpWorker::tryJunk(const QList<Target> &targets, QList<Candidate> &foun
     if (json.isEmpty()) return {};
     pushLog(ScanManager::tr("Trying AmneziaWG junk"));
     const auto plain = std::exchange(probeJson_, json);
-    if (auto error = probeTargets(targets, kWarpWorkerDiscoveryAttempts, false, &found); !error.isEmpty() || stop_)
-        return error;
+    if (auto error = probeTargets(targets, true, &found); !error.isEmpty() || stop_) return error;
     if (found.isEmpty()) {
         probeJson_ = plain;
         return {};
@@ -452,7 +530,7 @@ void WarpWorker::tryHttp2(const QList<Target> &targets, QList<Candidate> &found)
     if (json.isEmpty()) return;
     pushLog(ScanManager::tr("Trying HTTP/2"));
     const auto http3 = std::exchange(probeJson_, json);
-    const auto error = probeTargets(targets, kWarpWorkerDiscoveryAttempts, false, &found);
+    const auto error = probeTargets(targets, true, &found);
     if (stop_) return;
     // A copy that cannot probe here (its ECH fetch needs a running instance) leaves the profile's own outcome.
     if (!error.isEmpty() || found.isEmpty()) {
@@ -482,24 +560,24 @@ QString WarpWorker::sampleRounds(const QList<Target> &seeds) {
         if (targets.isEmpty()) return {};
         setStage(ScanManager::tr("Searching ranges"));
         pushLog(ScanManager::tr("Round %1: probing %n address(es)", nullptr, static_cast<int>(targets.size())).arg(round));
-        if (auto error = probeTargets(targets, kWarpWorkerAttempts, true, nullptr); !error.isEmpty()) return error;
+        if (auto error = probeTargets(targets, false, nullptr); !error.isEmpty()) return error;
     }
 }
 
-QString WarpWorker::probeTargets(const QList<Target> &targets, int attempts, bool confirm, QList<Candidate> *winners) {
-    const int chunkSize = chunkFor(attempts);
+QString WarpWorker::probeTargets(const QList<Target> &targets, bool discovery, QList<Candidate> *winners) {
+    const int chunkSize = chunkFor(discovery);
     for (qsizetype offset = 0; offset < targets.size(); offset += chunkSize) {
         if (stop_ || stopRuleMet()) return {};
         auto chunk = targets.mid(offset, chunkSize);
         if (!ipv6Allowed_) chunk.removeIf([](const Target &target) { return warpWorkerIsIpv6(target.address); });
         if (chunk.isEmpty()) continue;
-        const auto batch = probe(chunk, attempts);
+        const auto batch = probe(chunk, discovery);
         if (!batch.error.isEmpty()) return batch.error;
         if (batch.aborted) return {};
         if (auto error = guard(batch); !error.isEmpty()) return error;
         if (batch.answered > 0) answeredAny_ = true;
         if (winners != nullptr) *winners << batch.winners;
-        if (confirm) {
+        if (!discovery) {
             addPending(batch.winners);
             if (auto error = drainPending(); !error.isEmpty()) return error;
         }
@@ -507,8 +585,11 @@ QString WarpWorker::probeTargets(const QList<Target> &targets, int attempts, boo
     return {};
 }
 
-WarpWorker::ProbeBatch WarpWorker::probe(const QList<Target> &targets, int attempts) {
+WarpWorker::ProbeBatch WarpWorker::probe(const QList<Target> &targets, bool discovery) {
     ProbeBatch batch;
+    const int handshakeMs = handshakeTimeoutMs();
+    // The last calls take fewer attempts, so a slow wave does not run far past the budget.
+    const int attempts = static_cast<int>(std::clamp<qint64>((budgetLeftMs() - 1000) / handshakeMs, 1, attemptsFor(discovery)));
     libcore::ScanTargetSpec spec;
     spec.entries.reserve(static_cast<size_t>(targets.size()));
     for (const auto &target: targets) {
@@ -524,9 +605,9 @@ WarpWorker::ProbeBatch WarpWorker::probe(const QList<Target> &targets, int attem
     warp.enabled = true;
     warp.config_json = probeJson_.toStdString();
     warp.attempts = attempts;
-    warp.timeout_ms = kWarpWorkerHandshakeTimeoutMs;
+    warp.timeout_ms = handshakeMs;
 
-    const int concurrency = concurrencyFor(attempts);
+    const int concurrency = concurrencyFor(discovery);
     libcore::ScanProbeRequest request;
     request.session_id = sessionId_.toStdString();
     request.spec = std::move(spec);
@@ -538,7 +619,7 @@ WarpWorker::ProbeBatch WarpWorker::probe(const QList<Target> &targets, int attem
 
     // The core bounds each target by attempts x timeout + 1 s.
     const qint64 rounds = (targets.size() + concurrency - 1) / concurrency;
-    const qint64 timeout = rounds * (qint64(attempts) * kWarpWorkerHandshakeTimeoutMs + 1000) +
+    const qint64 timeout = rounds * (qint64(attempts) * handshakeMs + 1000) +
                            targets.size() * kWarpWorkerSpawnIntervalMs + kWarpWorkerRpcSlackMs;
     bool ok = false;
     QString coreError;
@@ -598,7 +679,7 @@ QString WarpWorker::guard(const ProbeBatch &batch) {
 
 void WarpWorker::addPending(const QList<Candidate> &winners) {
     for (const auto &winner: winners) {
-        if (confirmedAddresses_.contains(winner.address)) continue;
+        if (confirmedAddresses_.contains(winner.address) || dataChecked_.contains(winner.address)) continue;
         const auto it = std::find_if(pending_.begin(), pending_.end(),
                                      [&winner](const Candidate &candidate) { return candidate.address == winner.address; });
         if (it == pending_.end())
@@ -614,6 +695,7 @@ QString WarpWorker::drainPending() {
         std::stable_sort(pending_.begin(), pending_.end(), &WarpWorker::better);
         const auto batch = pending_.mid(0, kWarpWorkerDataBatch);
         pending_.remove(0, batch.size());
+        for (const auto &candidate: batch) dataChecked_.insert(candidate.address);
         QList<Candidate> confirmed;
         // A check cut short by a pause or an error still keeps what passed before it ended.
         const auto error = dataCheck(batch, confirmed);
@@ -652,14 +734,16 @@ QString WarpWorker::dataCheck(const QList<Candidate> &batch, QList<Candidate> &c
     for (const auto &xrayConfig: build.build->xrayFullConfigs) req.xray_full_configs.push_back(xrayConfig.toStdString());
     req.xray_outbound_dns_strategy = build.build->xrayDnsStrategy.toStdString();
     req.url = testUrl_.toStdString();
+    const int requestMs = dataTimeoutMs();
     req.max_concurrency = static_cast<int>(batch.size());
-    req.test_timeout_ms = kWarpWorkerDataTimeoutMs;
+    req.test_timeout_ms = requestMs;
     request.test = std::move(req);
     // One cold request: the latency stored is the handshake's, so a warm-up only costs time.
     request.warm_latency = false;
+    request.trace_colo = true;
 
-    // The whole batch runs at once, so one handshake, one request and one startup bound it.
-    const qint64 timeout = kWarpWorkerTunnelHandshakeMs + kWarpWorkerDataTimeoutMs + kWarpWorkerTunnelStartupMs +
+    // The whole batch runs at once, so one handshake, one request, one colo trace and one startup bound it.
+    const qint64 timeout = kWarpWorkerTunnelHandshakeMs + 2 * qint64(requestMs) + kWarpWorkerTunnelStartupMs +
                            Configs::DnsTunnelStartupAllowanceMs(base_) + kWarpWorkerRpcSlackMs;
     bool ok = false;
     QString coreError;
@@ -677,10 +761,14 @@ QString WarpWorker::dataCheck(const QList<Candidate> &batch, QList<Candidate> &c
         if (index < 0 || index >= batch.size() || reported.contains(index)) continue;
         reported.insert(index);
         const auto error = warpWorkerText(item.error.value());
-        if (error.isEmpty())
-            confirmed << batch[index];
-        else if (warpWorkerIsAborted(error))
+        if (error.isEmpty()) {
+            auto candidate = batch[index];
+            candidate.node = warpWorkerNode(warpWorkerText(item.colo.value()));
+            confirmed << candidate;
+        } else if (warpWorkerIsAborted(error))
             aborted = true;
+        else
+            unconfirmed_ << batch[index];
     }
     for (auto it = build.tag2target.cbegin(); it != build.tag2target.cend(); ++it) {
         if (!reported.contains(it.value())) aborted = true;
@@ -691,43 +779,61 @@ QString WarpWorker::dataCheck(const QList<Candidate> &batch, QList<Candidate> &c
 
 void WarpWorker::storeConfirmed(const QList<Candidate> &confirmed) {
     if (confirmed.isEmpty()) return;
-    for (const auto &candidate: confirmed) {
-        if (!confirmedAddresses_.contains(candidate.address)) {
-            confirmedAddresses_.insert(candidate.address);
-            lastConfirmMs_ = elapsedMs();
-        }
+    const qint64 now = elapsedMs();
+    QList<Candidate> stamped;
+    stamped.reserve(confirmed.size());
+    for (auto candidate: confirmed) {
+        confirmedAddresses_.insert(candidate.address);
+        candidate.confirmedMs = now;
+        stamped << candidate;
     }
     pushLog(ScanManager::tr("Confirmed %n endpoint(s)", nullptr, static_cast<int>(confirmed.size())));
-    addHits(confirmed);
+    addHits(stamped);
 }
 
 void WarpWorker::addHits(const QList<Candidate> &confirmed) {
     for (const auto &candidate: confirmed) {
         const auto it = std::find_if(hits_.begin(), hits_.end(),
                                      [&candidate](const Candidate &hit) { return hit.address == candidate.address; });
-        if (it == hits_.end())
+        if (it == hits_.end()) {
             hits_ << candidate;
-        else if (better(candidate, *it))
+        } else if (better(candidate, *it)) {
+            const qint64 firstMs = it->confirmedMs;
             *it = candidate;
+            it->confirmedMs = firstMs;
+        }
     }
     std::stable_sort(hits_.begin(), hits_.end(), &WarpWorker::better);
-    QList<Configs::IpListEntry> entries;
-    entries.reserve(hits_.size());
-    for (const auto &hit: std::as_const(hits_)) entries << entryOf(hit);
+    QList<WarpHit> hits;
+    hits.reserve(hits_.size());
+    for (const auto &hit: std::as_const(hits_)) hits << hitOf(hit);
     {
         QMutexLocker locker(&mutex_);
-        live_.found = static_cast<int>(entries.size());
-        live_.hits = std::move(entries);
+        live_.found = static_cast<int>(hits.size());
+        live_.hits = std::move(hits);
     }
     if (hooks_.results) hooks_.results();
 }
 
+// The filter can change mid-run, so hits outside it are counted out on every check.
 bool WarpWorker::stopRuleMet() const {
-    if (confirmedAddresses_.size() >= kWarpWorkerStopAfter) return true;
+    const auto filter = nodeFilter();
+    int usable = 0;
+    qint64 lastUsableMs = -1;
+    for (const auto &hit: hits_) {
+        if (!NodePasses(filter, hit.node)) continue;
+        ++usable;
+        lastUsableMs = std::max(lastUsableMs, hit.confirmedMs);
+    }
+    if (usable >= kWarpWorkerStopAfter) return true;
     const qint64 elapsed = elapsedMs();
     if (elapsed >= kWarpWorkerBudgetMs) return true;
+    // A hit outside the filter still shows the fast pace works here.
+    if (!slow_ && confirmedAddresses_.isEmpty() &&
+        (elapsed >= kWarpWorkerFastPassMs || unconfirmed_.size() >= kWarpWorkerFastDataFailures))
+        return true;
     // Quiet only once every handshake winner has had its data check.
-    return lastConfirmMs_ >= 0 && pending_.isEmpty() && elapsed - lastConfirmMs_ >= kWarpWorkerQuietMs;
+    return lastUsableMs >= 0 && pending_.isEmpty() && elapsed - lastUsableMs >= kWarpWorkerQuietMs;
 }
 
 qint64 WarpWorker::elapsedMs() const {
@@ -918,14 +1024,36 @@ QString WarpWorker::networkDownError() {
     return ScanManager::tr("Network appears to be down");
 }
 
-int WarpWorker::concurrencyFor(int attempts) const {
-    if (isMasque()) return kWarpWorkerMasqueConcurrency;
-    return attempts == kWarpWorkerDiscoveryAttempts ? kWarpWorkerDiscoveryConcurrency : kWarpWorkerConcurrency;
+int WarpWorker::concurrencyFor(bool discovery) const {
+    if (isMasque()) return slow_ ? kWarpWorkerSlowMasqueConcurrency : kWarpWorkerMasqueConcurrency;
+    return discovery && !slow_ ? kWarpWorkerDiscoveryConcurrency : kWarpWorkerConcurrency;
 }
 
 // Discovery calls hold two waves, so its usual targets go out at once; other calls stay small, so data checks start early.
-int WarpWorker::chunkFor(int attempts) const {
-    return attempts == kWarpWorkerDiscoveryAttempts ? 2 * concurrencyFor(attempts) : kWarpWorkerChunk;
+// A slow wave is long, so slow sampling calls hold one and the stop rule runs after each.
+int WarpWorker::chunkFor(bool discovery) const {
+    if (discovery) return 2 * concurrencyFor(true);
+    return slow_ ? concurrencyFor(false) : kWarpWorkerChunk;
+}
+
+int WarpWorker::attemptsFor(bool discovery) const {
+    if (slow_) return kWarpWorkerSlowAttempts;
+    return discovery ? kWarpWorkerDiscoveryAttempts : kWarpWorkerAttempts;
+}
+
+int WarpWorker::handshakeTimeoutMs() const {
+    if (!slow_) return kWarpWorkerHandshakeTimeoutMs;
+    return isMasque() ? kWarpWorkerSlowMasqueHandshakeTimeoutMs : kWarpWorkerSlowHandshakeTimeoutMs;
+}
+
+// A slow check near the end gets what is left of the budget, but never less than a fast one.
+int WarpWorker::dataTimeoutMs() const {
+    if (!slow_) return kWarpWorkerDataTimeoutMs;
+    return static_cast<int>(std::clamp<qint64>(budgetLeftMs(), kWarpWorkerDataTimeoutMs, kWarpWorkerSlowDataTimeoutMs));
+}
+
+qint64 WarpWorker::budgetLeftMs() const {
+    return kWarpWorkerBudgetMs - elapsedMs();
 }
 
 bool WarpWorker::better(const Candidate &a, const Candidate &b) {
@@ -942,12 +1070,13 @@ int WarpWorker::lossPct(const Candidate &candidate) {
     return static_cast<int>(std::lround(100.0 * std::max(0, candidate.sent - candidate.answered) / candidate.sent));
 }
 
-Configs::IpListEntry WarpWorker::entryOf(const Candidate &candidate) {
-    Configs::IpListEntry entry;
-    entry.cidr = candidate.address;
-    entry.port = candidate.port;
-    entry.latencyMs = std::max(candidate.handshakeMs, 0);
-    entry.lossPct = lossPct(candidate);
-    return entry;
+WarpHit WarpWorker::hitOf(const Candidate &candidate) {
+    WarpHit hit;
+    hit.entry.cidr = candidate.address;
+    hit.entry.port = candidate.port;
+    hit.entry.latencyMs = std::max(candidate.handshakeMs, 0);
+    hit.entry.lossPct = lossPct(candidate);
+    hit.node = candidate.node;
+    return hit;
 }
 } // namespace Scanner

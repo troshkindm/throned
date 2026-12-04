@@ -98,6 +98,7 @@ class HijackDeprecationNotice;
 class DialogIpLists;
 class DialogRuleTester;
 class CommandPalette;
+class ProfilesTableFilterHeader;
 
 namespace Qv2ray::ui {
 class SyntaxHighlighter;
@@ -593,6 +594,7 @@ private:
 
     QList<int> get_now_selected_list();
     void refresh_startstop_button();
+    void refresh_window_title();
     void refresh_tray_tooltip();
     void refresh_pin_action();
     void refresh_action_states();
@@ -657,6 +659,11 @@ private:
     void import_text(const QString &text);
 
     void refresh_proxy_list_column_size();
+
+    void editProfileColumnOrder();
+
+    // The saved profile_column_order for compact rows, the model order for comfortable ones.
+    void applyProfileColumnOrder(ProfilesTableFilterHeader *header);
 
     void refresh_sort_indicator();
 
@@ -962,7 +969,7 @@ private:
 
     Engine::SlowOperation slowOperation(Engine::SlowOperationKind kind, int delayMs) override;
 
-    bool requestCorePrivileges() override;
+    bool requestCorePrivileges(bool confirmed) override;
     // Set around a setTun the simple mode sheet already confirmed.
     bool elevationPreconfirmed = false;
 
@@ -985,8 +992,6 @@ private:
     bool confirmRestartProgram() override;
 
     void testSessionBusy(const QString &text) override;
-
-    void testsInconclusive(const QList<int> &profileIds) override;
 
     void exitProgram(ExitReason reason, bool unattended) override;
 

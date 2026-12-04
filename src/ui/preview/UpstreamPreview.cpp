@@ -65,11 +65,11 @@ bool verifyDatabaseMigration() {
         row.favorite = profile->favorite;
         db.execBatchInsertProfiles({row});
         if (!profiles.Save(profile)) return false;
-        for (const auto *column: {"endpoint_json", "sub_options_json", "sub_metadata_json", "sort_method", "sort_descending"})
+        for (const auto *column: {"sub_options_json", "sub_metadata_json", "sort_method", "sort_descending"})
             db.execThrow(std::string("ALTER TABLE groups DROP COLUMN ") + column);
         db.execThrow("ALTER TABLE profiles DROP COLUMN endpoint_json");
     }
-    const Configs::EndpointSource endpoint{Configs::EndpointSource::Mode::Address, "192.0.2.1"};
+    const Configs::EndpointSource endpoint{Configs::EndpointSource::Mode::IpList, 7};
     {
         Configs::Database db(path);
         Configs::GroupsRepo groups(db);
@@ -81,7 +81,6 @@ bool verifyDatabaseMigration() {
             !group->sub_info.valid || group->sub_info.used() != 300) return false;
         if (group->sort != GroupSortAction{}) return false;
         group->sort = {GroupSortMethod::ByLatency, true};
-        group->endpoint = endpoint;
         group->sub_options.update_interval = 90;
         group->sub_options.respect_server_interval = false;
         group->sub_info.server_interval = 4;
@@ -95,13 +94,13 @@ bool verifyDatabaseMigration() {
             row.gid = groupId;
             row.favorite = (i % 2 == 0);
             row.outbound_json = "{}";
-            row.endpoint_json = R"({"mode":"address","address":"192.0.2.1"})";
+            row.endpoint_json = R"({"list":7,"mode":"list"})";
             rows.push_back(row);
         }
         db.execBatchInsertProfiles(rows);
         rows.back().favorite = true;
         db.execBatchReplaceProfiles({rows.back()});
-        auto query = db.queryThrow("SELECT COUNT(*) FROM profiles WHERE id >= 100 AND favorite = 1 AND endpoint_json LIKE '%192.0.2.1%'");
+        auto query = db.queryThrow("SELECT COUNT(*) FROM profiles WHERE id >= 100 AND favorite = 1 AND endpoint_json LIKE '%\"list\":7%'");
         if (!query->executeStep() || query->getColumn(0).getInt() != 81) return false;
     }
     Configs::Database db(path);
@@ -110,7 +109,7 @@ bool verifyDatabaseMigration() {
     const auto group = groups.GetGroup(groupId);
     const auto profile = profiles.GetProfile(71);
     if (!group || !profile || !profile->favorite || profile->endpoint != endpoint ||
-        group->endpoint != endpoint || group->provider.updateIntervalMinutes != 180 ||
+        group->provider.updateIntervalMinutes != 180 ||
         group->sub_options.update_interval != 90 || group->sub_info.server_interval != 4 ||
         group->sort != GroupSortAction{GroupSortMethod::ByLatency, true}) return false;
     auto &settings = *Configs::dataManager->settingsRepo;
@@ -186,7 +185,7 @@ static void captureNovemberScreens(QWidget *parent, const QString &prefix) {
                        return new ProcessPicker(parent, {ProcessPicker::Match::Name, ProcessPicker::Match::Path});
                    }};
     *steps << Step{QStringLiteral("group-filters"), [parent]() -> QWidget * {
-                       return new DialogEditGroupAdvanced(Configs::SubscriptionOptions{}, 0, Configs::EndpointSource{}, true, 12, parent);
+                       return new DialogEditGroupAdvanced(Configs::SubscriptionOptions{}, 0, 12, parent);
                    }};
     for (const auto *menuName: {"menuRouting_Menu", "menu_server", "menuTesting"}) {
         *steps << Step{QString::fromLatin1(menuName), [parent, menuName]() -> QWidget * {

@@ -27,7 +27,8 @@ struct ParseSink {
 // Profiles are handed to the sink in document order; the body is consumed in place.
 // False means parsing aborted after a structural error; callers that reconcile a
 // subscription must then keep the previous contents instead of applying a prefix.
-[[nodiscard]] bool ParseDocument(QByteArray body, const ParseSink &sink);
+// fileName names the profile of a file that holds just one and gives it no name of its own.
+[[nodiscard]] bool ParseDocument(QByteArray body, const ParseSink &sink, const QString &fileName = {});
 
 [[nodiscard]] bool ParseText(const QString &text, const ParseSink &sink);
 

@@ -46,6 +46,7 @@ QString Profile::DisplayUDPResult() const {
 
 QString Profile::DisplayLatency() const {
     if (latency == kLatencyConnectOnly) return QObject::tr("Connect OK");
+    if (latency == kLatencyInconclusive) return QObject::tr("Unknown");
     if (latency < 0) return QObject::tr("Unavailable");
     return latency > 0 ? QStringLiteral("%1 ms").arg(latency) : QString();
 }
@@ -90,6 +91,8 @@ qint64 Profile::ServiceCheckedAt() const {
 QColor Profile::DisplayLatencyColor() const {
     if (latency == kLatencyConnectOnly) {
         return Qt::darkCyan;
+    } else if (latency == kLatencyInconclusive) {
+        return Qt::gray;
     } else if (latency < 0) {
         return Qt::darkGray;
     } else if (latency > 0) {

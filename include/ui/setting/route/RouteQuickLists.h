@@ -7,7 +7,7 @@
 #include "include/ui/setting/route/RouteEditorCommon.h"
 #include "include/ui/utils/ValidationForm.h"
 
-// The four quick lists (Direct, Proxy, Block, Proxy without exit): simple rules edited as typed entries.
+// The four quick lists (Direct, Proxy, Block, Bypass WARP): simple rules edited as typed entries.
 namespace QuickLists {
 struct Entry {
     // domain, suffix, keyword, regex, ruleset, ip, processName or processPath.
@@ -23,16 +23,19 @@ struct Entry {
 // The entries of profile.Rules[first, first + count), in display order.
 QList<Entry> Entries(const Configs::RouteProfile& profile, int first, int count);
 
+// The lines Canonical takes from typed or pasted text: one per value, with Clash rule and hosts file lines read.
+QStringList SplitLines(const QString& text);
+
 // "prefix:value" for a line typed by its prefix or by its shape; empty, with *error set, when it is neither.
 QString Canonical(const QString& line, QString* error);
 
 // Into the row's rule of that kind, else into a new rule placed right after the row.
 bool Add(Configs::RouteProfile& profile, const RouteEditor::Row& row, const QString& line, QString* error);
 
-// Leaves the rule in place even when it empties: an empty list keeps its row until saving drops it.
+// Leaves the rule in place even when its row disappears.
 void Remove(const Entry& entry);
 
-// Gives each list that has no rule an empty one at the end, so every list has a row to fill and drag.
+// Gives each missing list a backing rule to fill.
 void EnsureLists(Configs::RouteProfile& profile);
 
 QString TypeLabel(const QString& prefix);
@@ -53,9 +56,19 @@ public:
 
     // rows is the whole row list, for the note naming the list's other rows.
     void setRow(const RouteEditor::Row& row, const QList<RouteEditor::Row>& rows);
+    bool hasPendingEntry() const;
+
+    // A body-sized title, for a cell among the other lists rather than a page of its own.
+    void setCompact(bool compact);
 
     // Selects that entry; returns the widget to focus.
     QWidget* revealEntry(const QuickLists::Entry& entry);
+
+    // The first line "Edit as text" rejected while it is still open: saving would drop that text.
+    [[nodiscard]] Configs::RuleIssue pendingIssue() const;
+
+    // Puts the cursor on the first rejected line; returns the widget to focus.
+    QWidget* revealPending();
 
 signals:
     // Entries were added or removed; a new rule may now follow the row, so rows must be rebuilt.
@@ -67,6 +80,11 @@ private:
 
     void reload(int current, int scroll);
     void submit();
-    void removeEntry(int row);
+    void removeEntries(QList<int> rows);
     void editEntry(int row);
+    void showEntryMenu(const QPoint& globalPos);
+    void openText();
+    void closeText();
+    // Leaves the text open, its failing lines marked, when any line is not an entry.
+    bool applyText(bool focus);
 };

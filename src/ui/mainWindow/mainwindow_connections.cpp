@@ -83,6 +83,7 @@ QList<RoutableServer> RoutableServers() {
     // An unnamed profile shows as its type and address, as in the tray.
     for (const auto& [id, name]: FixProfileDisplayName(mapped)) names.insert(id, name);
     for (const int id: repo->GetProfileIdsByType("extracore")) names.remove(id);
+    for (const int id: repo->GetProfileIdsByType("autoselector")) names.remove(id);
     for (const auto& profile: repo->GetProfileBatch(repo->GetProfileIdsByType("custom")))
         if (UnroutableProfile(profile)) names.remove(profile->id);
 
@@ -693,7 +694,7 @@ void MainWindow::onConnectionContextMenu(const QPoint& pos) {
         {Configs::proxy, tr("Proxy")},
         {Configs::block, tr("Block")},
         // Not offered from here, but a target already sitting in its list still has to show up as taken.
-        {Configs::warpBypass, tr("Proxy without exit"), false},
+        {Configs::warpBypass, tr("Bypass WARP"), false},
     };
 
     // Looked up once per menu: the dialog asks for a server's name on every refresh.

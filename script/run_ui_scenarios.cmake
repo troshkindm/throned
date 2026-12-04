@@ -189,6 +189,10 @@ add_ui_scenario(subscription-long GROUPS all
         subscription-long-subscription-in-place.png subscription-long-subscription-muted.png
         subscription-long-announce-dismissed.png subscription-long-group-editor.png
         subscription-long-program-menu.png subscription-long-start-with.png)
+add_ui_scenario(subscription-wall GROUPS all
+    ARGS -ui-preview @PREFIX@ -ui-preview-docs -theme "Throned Graphite"
+        -ui-preview-subscription -ui-preview-wall-announce
+    EXPECTED subscription-wall-subscription.png subscription-wall-subscription-end.png)
 add_ui_scenario(diagnostics-light GROUPS all
     ARGS -ui-preview @PREFIX@ -ui-preview-docs -theme "Throned Graphite"
         -ui-preview-diagnostics -ui-preview-diagnostics-light
@@ -213,8 +217,14 @@ add_ui_scenario(route-detail GROUPS all
     ARGS --route-editor-preview -theme "Throned Graphite" --advanced --detail --output @OUTPUT@
     EXPECTED route-detail.png)
 add_ui_scenario(route-paste GROUPS all
-    ARGS --route-editor-preview -theme "Throned Graphite" --paste --paste-sample --output @OUTPUT@
+    ARGS --route-editor-preview -theme "Throned Graphite" --quick-lists --paste-sample --output @OUTPUT@
     EXPECTED route-paste.png)
+add_ui_scenario(route-omnibox GROUPS all
+    ARGS --route-editor-preview -theme "Throned Graphite" --omnibox example.com --output @OUTPUT@
+    EXPECTED route-omnibox.png)
+add_ui_scenario(route-omnibox-programs GROUPS all
+    ARGS --route-editor-preview -theme "Throned Graphite" --omnibox demo --output @OUTPUT@
+    EXPECTED route-omnibox-programs.png)
 add_ui_scenario(route-russian GROUPS all
     ARGS --route-editor-preview -lang ru -theme "Throned Graphite" --output @OUTPUT@
     EXPECTED route-russian.png)

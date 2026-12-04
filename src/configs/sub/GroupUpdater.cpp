@@ -608,7 +608,7 @@ QList<int> removeUnavailableAndSort(const std::shared_ptr<Configs::Group> &group
         QList<int> doomed;
         QStringList names;
         forEachProfile(withoutSelectors(group->Profiles()), [&](const std::shared_ptr<Configs::Profile> &ent) {
-            // Only this test's failures: an inconclusive or aborted test leaves the earlier result in place.
+            // Only this test's failures: an aborted test leaves the earlier result in place.
             if (!ent->IsUnavailable() || ent->latency_at < testedSince) return;
             doomed << ent->id;
             names << ent->outbound->DisplayTypeAndName();
@@ -884,12 +884,16 @@ void GroupUpdater::ImportText(const QString &text, int gid, const Finish &finish
              finish});
 }
 
-void GroupUpdater::ImportBatch(const QStringList &payloads, const Finish &finish) {
-    if (payloads.isEmpty()) return;
+void GroupUpdater::ImportFiles(const QList<ImportFile> &files, const Finish &finish) {
+    if (files.isEmpty()) return;
     QList<QByteArray> documents;
-    for (const auto &payload: payloads) documents << payload.trimmed().toUtf8();
+    QStringList names;
+    for (const auto &file: files) {
+        documents << file.text.trimmed().toUtf8();
+        names << file.name.trimmed();
+    }
     enqueue({-1, false, [=, this]() mutable {
-                 importDocuments(-1, std::move(documents));
+                 importDocuments(-1, std::move(documents), {}, false, names);
                  emit asyncUpdateCallback(-1);
              },
              finish});
@@ -1151,14 +1155,17 @@ bool GroupUpdater::fetch(const QString &url, const QString &name, const RequestI
     return true;
 }
 
-UpdateOutcome GroupUpdater::importDocuments(int gid, QList<QByteArray> documents, const QString &emptyReason, bool quiet) {
+UpdateOutcome GroupUpdater::importDocuments(int gid, QList<QByteArray> documents, const QString &emptyReason, bool quiet,
+                                            const QStringList &fileNames) {
     auto &settings = Configs::dataManager->settingsRepo;
     settings->imported_count = 0;
     ImportSink sink(gid, nullptr);
     ImportReport report;
 
     MW_show_log(">>>>>>>> " + QObject::tr("Processing subscription data..."));
-    for (auto &document: documents) (void) ParseDocument(std::move(document), sinkFor(sink, report));
+    for (qsizetype i = 0; i < documents.size(); ++i) {
+        (void) ParseDocument(std::move(documents[i]), sinkFor(sink, report), fileNames.value(i));
+    }
     sink.finish();
     MW_show_log(">>>>>>>> " + QObject::tr("Process complete, applying..."));
 
@@ -1503,7 +1510,9 @@ void GroupUpdater::applyRefresh(const std::shared_ptr<Configs::Group> &group, co
             if (!restore(id)) continue;
             if (const auto ent = profilesRepo->GetProfile(id); ent != nullptr) workingNames << ent->outbound->DisplayTypeAndName();
         }
-        // Deleted profiles leave the pins and the custom arrangement; the rest keep their order there.
+        // The subscription's order becomes the arrangement, otherwise a saved one would hold every arrival back at the end.
+        // Pins stay the user's: deleted ones drop out, the rest keep their place above it.
+        group->custom_order = group->profiles;
         group->NormalizePins();
         if (!outcome.kept.isEmpty() || !keptWorking.isEmpty()) groupsRepo->Save(group);
 

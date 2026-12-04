@@ -4,13 +4,13 @@
 
 #include "include/ui/setting/ApplicationPickerDialog.h"
 #include "include/ui/setting/ThemeManager.hpp"
+#include "include/ui/setting/route/RuleOmnibox.h"
 #include "include/ui/widget/FlowLayout.h"
 #include "include/ui/widget/ActionButton.h"
 #include "include/ui/widget/MaterialIcon.h"
 #include "include/ui/widget/ThronedToggle.h"
 
 #include <QAbstractButton>
-#include <QComboBox>
 #include <QDir>
 #include <QDrag>
 #include <QDragEnterEvent>
@@ -40,7 +40,6 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QTextLayout>
@@ -50,6 +49,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 #include <functional>
 
 namespace {
@@ -64,7 +64,7 @@ constexpr auto Muted = "#A4ABB4";
 // One rule text per drag; the source action is whatever the editor has selected.
 constexpr auto kRuleMime = "application/x-throned-route-rule";
 
-// Same footprint as an action, drawn as an outline so it reads as "make one"
+// Same footprint as an action, left unfilled so it reads as "make one"
 // rather than as another action sitting in the list.
 class AddActionButton final : public QAbstractButton {
 public:
@@ -80,12 +80,12 @@ protected:
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const QRectF bounds = rect().adjusted(.5, .5, -.5, -.5);
-        QPen pen(underMouse() ? tone_ : QColor("#3A4048"));
-        pen.setStyle(Qt::DashLine);
-        painter.setPen(pen);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(bounds, 6, 6);
+        if (underMouse()) {
+            const int radius = themeManager()->Colors().radiusControl;
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor("#222529"));
+            painter.drawRoundedRect(rect(), radius, radius);
+        }
 
         const auto icon = MaterialIcon::pixmap(MaterialIcon::Glyph::Add, tone_, 16);
         const int textWidth = QFontMetrics(font()).horizontalAdvance(text());
@@ -139,7 +139,8 @@ QString ruleValue(const QString &rule) {
 
 QString ruleDisplayValue(const QString &rule) {
     const QString value = ruleValue(rule);
-    if (rule.startsWith("processPath:")) return QFileInfo(value).fileName();
+    // By either separator: a profile made on Windows is read on Linux too, where QFileInfo keeps the whole path.
+    if (rule.startsWith("processPath:")) return value.mid(qMax(value.lastIndexOf(QLatin1Char('/')), value.lastIndexOf(QLatin1Char('\\'))) + 1);
     if (rule.startsWith("ruleset:")) {
         for (const auto &prefix: {QStringLiteral("geosite-"), QStringLiteral("geoip-")})
             if (value.startsWith(prefix)) return value.mid(prefix.size());
@@ -224,10 +225,11 @@ protected:
             border = QColor("#2B3F4A");
             fill = QColor("#1A242A");
         }
-        if (underMouse() && removable_) border = QColor("#2F91FF");
-        painter.setPen(border);
-        painter.setBrush(fill);
-        painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 5, 5);
+        // Filled, never outlined: a chip sits inside a card that already has the one frame.
+        const int radius = themeManager()->Colors().radiusControl;
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(underMouse() && removable_ ? border : fill);
+        painter.drawRoundedRect(rect(), radius, radius);
         painter.drawPixmap(10, (height() - 17) / 2, icon_.pixmap(17, 17));
         painter.setPen(QColor("#E5E8EB"));
         const QRect textArea(35, 0, width() - (removable_ ? 56 : 45), height());
@@ -247,15 +249,14 @@ private:
 };
 
 constexpr int kChipPreviewLimit = 24;
-constexpr int kChipFilterLimit = 12;
 
 class RuleCard final : public QFrame {
 public:
     RuleCard(const QString &title, const QString &subtitle, MaterialIcon::Glyph glyph, const QColor &tone,
              const QStringList &rules, bool expanded, const std::function<void(const QString &)> &remove,
-             const std::function<void()> &add, const std::function<void(const QString &, const QPoint &)> &menu,
-             QWidget *parent = nullptr)
-        : QFrame(parent), glyph_(glyph), tone_(tone), rules_(rules), remove_(remove), menu_(menu) {
+             const std::function<void()> &add, const QString &addLabel,
+             const std::function<void(const QString &, const QPoint &)> &menu, int total, QWidget *parent = nullptr)
+        : QFrame(parent), glyph_(glyph), tone_(tone), rules_(rules), remove_(remove), menu_(menu), filtered_(total != rules.size()) {
         setObjectName("routeRuleCard");
         auto *root = new QVBoxLayout(this);
         root->setContentsMargins(14, 12, 14, 12);
@@ -272,7 +273,8 @@ public:
         auto *titleLabel = new QLabel(title, this);
         titleLabel->setObjectName("routeSectionTitle");
         titleRow->addWidget(titleLabel);
-        auto *count = new QLabel(QString::number(rules.size()), this);
+        // While a search narrows the card, the count says how much of it is showing.
+        auto *count = new QLabel(filtered_ ? QStringLiteral("%1 / %2").arg(rules.size()).arg(total) : QString::number(rules.size()), this);
         count->setObjectName("routeCountPill");
         titleRow->addWidget(count);
         titleRow->addStretch();
@@ -281,21 +283,9 @@ public:
         subtitleLabel->setObjectName("routeMuted");
         titles->addWidget(subtitleLabel);
         heading->addLayout(titles, 1);
-        if (rules_.size() > kChipFilterLimit) {
-            filter_ = new QLineEdit(this);
-            filter_->setObjectName("routeCardFilter");
-            filter_->setClearButtonEnabled(true);
-            filter_->setPlaceholderText(RouteProfileSimpleEditor::tr("Filter…"));
-            filter_->addAction(MaterialIcon::icon(MaterialIcon::Glyph::Search, QColor(Muted), 16),
-                               QLineEdit::LeadingPosition);
-            filter_->setFixedWidth(168);
-            QObject::connect(filter_, &QLineEdit::textChanged, this, [this] { rebuildChips(); });
-            heading->addWidget(filter_);
-        }
         if (add) {
-            auto *addButton = new QPushButton(RouteProfileSimpleEditor::tr("Add"), this);
+            auto *addButton = new QPushButton(addLabel, this);
             addButton->setObjectName("routeCardAddButton");
-            addButton->setIcon(MaterialIcon::icon(MaterialIcon::Glyph::Add, QColor("#DDE2E7"), 16));
             QObject::connect(addButton, &QPushButton::clicked, this, [add] { add(); });
             heading->addWidget(addButton);
         }
@@ -315,12 +305,10 @@ public:
         rebuildChips();
         details_->setVisible(expanded);
         subtitleLabel->setVisible(expanded);
-        if (filter_) filter_->setVisible(expanded);
         root->addWidget(details_);
         QObject::connect(expand, &QToolButton::toggled, this, [this, subtitleLabel, expand](bool show) {
             details_->setVisible(show);
             subtitleLabel->setVisible(show);
-            if (filter_) filter_->setVisible(show);
             expand->setIcon(MaterialIcon::icon(show ? MaterialIcon::Glyph::ChevronDown : MaterialIcon::Glyph::ChevronRight,
                                                QColor(Muted), 18));
         });
@@ -332,10 +320,7 @@ private:
             if (QWidget *widget = item->widget()) widget->deleteLater();
             delete item;
         }
-        const QString needle = filter_ ? filter_->text().trimmed() : QString();
-        QStringList matching;
-        for (const QString &rule: rules_)
-            if (needle.isEmpty() || rule.contains(needle, Qt::CaseInsensitive)) matching.append(rule);
+        QStringList matching = rules_;
         std::sort(matching.begin(), matching.end(), [](const QString &left, const QString &right) {
             const QString leftKind = rulePrefix(left);
             const QString rightKind = rulePrefix(right);
@@ -344,9 +329,7 @@ private:
         });
 
         if (matching.isEmpty()) {
-            auto *empty = new QLabel(needle.isEmpty() ? RouteProfileSimpleEditor::tr("No rules added yet.")
-                                                      : RouteProfileSimpleEditor::tr("Nothing matches this filter."),
-                                     details_);
+            auto *empty = new QLabel(RouteProfileSimpleEditor::tr("No rules added yet."), details_);
             empty->setObjectName("routeEmpty");
             chips_->addWidget(empty);
             return;
@@ -394,7 +377,7 @@ private:
     std::function<void(const QString &, const QPoint &)> menu_;
     QWidget *details_ = nullptr;
     FlowLayout *chips_ = nullptr;
-    QLineEdit *filter_ = nullptr;
+    bool filtered_ = false;
     bool showAll_ = false;
 };
 
@@ -498,12 +481,6 @@ RouteProfileSimpleEditor::RouteProfileSimpleEditor(QWidget *parent) : QWidget(pa
     titles->addWidget(heading_);
     titles->addWidget(description_);
     top->addLayout(titles, 1);
-    auto *bulkEditButton = new QPushButton(tr("Paste list"), content);
-    bulkEditButton->setObjectName("routeBulkEditButton");
-    bulkEditButton->setIcon(MaterialIcon::icon(MaterialIcon::Glyph::List, QColor("#DDE2E7"), 16));
-    bulkEditButton->setToolTip(tr("Edit every rule of this action as plain text."));
-    connect(bulkEditButton, &QPushButton::clicked, this, &RouteProfileSimpleEditor::bulkEdit);
-    top->addWidget(bulkEditButton);
     auto *ruleOrderButton = new QPushButton(tr("Rule order"), content);
     ruleOrderButton->setObjectName("routeSecondaryButton");
     ruleOrderButton->setIcon(MaterialIcon::icon(MaterialIcon::Glyph::SwapVertical, QColor("#DDE2E7"), 16));
@@ -520,6 +497,28 @@ RouteProfileSimpleEditor::RouteProfileSimpleEditor(QWidget *parent) : QWidget(pa
     connect(actionMenuButton, &QToolButton::clicked, this, [this, actionMenuButton] { showActionMenu(selectedAction_, {}, actionMenuButton); });
     top->addWidget(actionMenuButton);
     contentLayout->addLayout(top);
+
+    omnibox_ = new RuleOmnibox(content);
+    omnibox_->findExisting = [this](const QString &needle) { return findRules(needle); };
+    connect(omnibox_, &RuleOmnibox::rulesChosen, this, &RouteProfileSimpleEditor::addRules);
+    // Shown where it lives: its action, with the cards still narrowed to what was typed.
+    connect(omnibox_, &RuleOmnibox::foundChosen, this, [this](const QString &, int action) {
+        if (action != selectedAction_) selectAction(action);
+    });
+    // After a pause, so each keystroke of a word does not lay the cards out anew.
+    auto *filterPause = new QTimer(this);
+    filterPause->setSingleShot(true);
+    filterPause->setInterval(120);
+    connect(filterPause, &QTimer::timeout, this, [this] {
+        const QString typed = omnibox_->text();
+        // A pasted list is being added, not looked for.
+        const QString wanted = typed.contains(QLatin1Char(',')) ? QString() : typed.mid(typed.indexOf(QLatin1Char(':')) + 1).trimmed();
+        if (wanted == filter_) return;
+        filter_ = wanted;
+        rebuild();
+    });
+    connect(omnibox_, &RuleOmnibox::filterChanged, filterPause, qOverload<>(&QTimer::start));
+    contentLayout->addWidget(omnibox_);
 
     auto *quick = new QFrame(content);
     quick->setObjectName("routeRuleCard");
@@ -598,11 +597,12 @@ RouteProfileSimpleEditor::RouteProfileSimpleEditor(QWidget *parent) : QWidget(pa
 #routeSimpleEditor, #routeTransparent, QScrollArea#routeCardsScroll, QScrollArea#routeCardsScroll > QWidget > QWidget {
     background: transparent;
 }
-QFrame#routeSidebar, QFrame#routeStats, QFrame#routeRuleCard {
+QFrame#routeSidebar, QFrame#routeRuleCard {
     background: #171B21;
     border: 1px solid #2F3136;
-    border-radius: 7px;
+    border-radius: %RADIUS_PANEL%px;
 }
+QFrame#routeStats { background: #222529; border: none; border-radius: %RADIUS_CONTROL%px; }
 QLabel#routeSideTitle, QLabel#routeSectionTitle { color: #F1F3F5; font-weight: 600; }
 QLabel#routeHeading { color: #F1F3F5; font-size: 17px; font-weight: 500; min-height: 26px; }
 QScrollArea#routeSideScroll, QScrollArea#routeSideScroll > QWidget > QWidget { background: transparent; }
@@ -611,42 +611,41 @@ QLabel#routeEmpty { color: #747C86; font-size: 13px; font-style: italic; }
 QLabel#routeWarning { color: #E8B455; font-size: 13px; }
 QLabel#routeStatsValue { color: #F1F3F5; font-weight: 700; }
 QLabel#routeCountPill {
-    color: #DDE2E7; background: #272C33; border: none; border-radius: 5px;
+    color: #DDE2E7; background: #272C33; border: none; border-radius: %RADIUS_PILL%px;
     padding: 2px 8px; margin-left: 4px;
 }
 QToolButton#routeIconButton { background: transparent; border: none; padding: 3px; }
-QToolButton#routeIconButton:hover { background: #22272E; border-radius: 4px; }
+QToolButton#routeIconButton:hover { background: #22272E; border-radius: %RADIUS_ITEM%px; }
 QToolButton#routeChip {
-    color: #E5E8EB; background: #222529; border: 1px solid #343941;
-    border-radius: 5px; padding: 6px 9px;
+    color: #E5E8EB; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 10px;
 }
-QToolButton#routeChip:hover { background: #292E35; border-color: #4A535E; }
+QToolButton#routeChip:hover { background: #292E35; }
 QPushButton#routeCardAddButton {
-    color: #DDE2E7; background: #222529; border: 1px solid #343941;
-    border-radius: 5px; padding: 6px 10px;
+    color: #DDE2E7; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 11px;
 }
-QPushButton#routeCardAddButton:hover { background: #292E35; border-color: #4A535E; }
+QPushButton#routeCardAddButton:hover { background: #292E35; }
 QLineEdit#routeCardFilter {
     color: #E5E8EB; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 5px; padding: 5px 8px 5px 4px; font-size: 13px;
+    border-radius: %RADIUS_CONTROL%px; padding: 5px 8px 5px 4px; font-size: 13px;
 }
 QLineEdit#routeCardFilter:focus { border-color: #237AE9; }
 QPushButton#routeChipMore {
-    color: #9CC7FF; background: #1B2634; border: 1px dashed #34506F;
-    border-radius: 5px; padding: 7px 12px; min-height: 18px;
+    color: #9CC7FF; background: #1B2634; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 13px; min-height: 18px;
 }
-QPushButton#routeChipMore:hover { color: #C3DEFF; border-color: #4B7CAB; }
+QPushButton#routeChipMore:hover { color: #C3DEFF; }
 QPushButton#routePrimaryButton {
-    color: white; background: #237AE9; border: 1px solid #3187F3;
-    border-radius: 6px; padding: 8px 14px; font-weight: 600;
+    color: white; background: #237AE9; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 9px 15px; font-weight: 600;
 }
 QPushButton#routePrimaryButton:hover { background: #2F86F1; }
-QPushButton#routeSecondaryButton, QPushButton#routeBulkEditButton {
-    color: #E1E4E8; background: #222529; border: 1px solid #2F3136;
-    border-radius: 5px; padding: 7px 11px;
+QPushButton#routeSecondaryButton {
+    color: #E1E4E8; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 12px;
 }
-QPushButton#routeSecondaryButton:hover,
-QPushButton#routeBulkEditButton:hover { background: #292E35; border-color: #4A535E; }
+QPushButton#routeSecondaryButton:hover { background: #292E35; }
 )"));
 
     selectAction(2);
@@ -672,9 +671,10 @@ QFrame#titleBar QToolButton {
 QFrame#titleBar QToolButton:hover { background: #292D33; }
 QFrame#titleBar QToolButton#titleClose:hover { background: #C42B35; }
 QDialog#routeProfileEditor QFrame#routeFieldBox { background: transparent; border: none; }
-QDialog#routeProfileEditor QGroupBox#generalBox, QFrame#routeProfileHeader {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+QDialog#routeProfileEditor QGroupBox#generalBox {
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
+QFrame#routeProfileHeader { background: transparent; border: none; }
 QDialog#routeProfileEditor QGroupBox#generalBox { margin: 0; }
 QDialog#routeProfileEditor QGroupBox#generalBox QLabel,
 QDialog#routeProfileEditor QLabel#routeFieldLabel { color: #A4ABB4; font-size: 13px; }
@@ -683,7 +683,7 @@ QDialog#routeProfileEditor QPlainTextEdit, QDialog#routeProfileEditor QTextEdit,
 QDialog#routeProfileEditor QTextBrowser, QDialog#routeProfileEditor QListWidget,
 QDialog#routeProfileEditor QTableView {
     color: #F1F3F5; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 6px 9px; selection-background-color: #237AE9;
+    border-radius: %RADIUS_CONTROL%px; padding: 6px 9px; selection-background-color: #237AE9;
 }
 QDialog#routeProfileEditor QComboBox { padding-right: 26px; }
 QDialog#routeProfileEditor QComboBox#def_out { padding-right: 34px; }
@@ -710,11 +710,11 @@ QDialog#routeProfileEditor QTabBar::tab {
     color: #A4ABB4; background: #171B21; border: 1px solid #2F3136;
     padding: 7px 24px; min-width: 78px;
 }
-QDialog#routeProfileEditor QTabBar::tab:first { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
-QDialog#routeProfileEditor QTabBar::tab:last { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+QDialog#routeProfileEditor QTabBar::tab:first { border-top-left-radius: %RADIUS_CONTROL%px; border-bottom-left-radius: %RADIUS_CONTROL%px; }
+QDialog#routeProfileEditor QTabBar::tab:last { border-top-right-radius: %RADIUS_CONTROL%px; border-bottom-right-radius: %RADIUS_CONTROL%px; }
 QDialog#routeProfileEditor QTabBar::tab:selected { color: white; background: #237AE9; border-color: #3187F3; }
 QDialog#routeProfileEditor QTabBar#routeModeTabs {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 6px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px;
 }
 QDialog#routeProfileEditor QTabBar#routeModeTabs::tab {
     background: transparent; border: none; color: #A4ABB4;
@@ -723,10 +723,10 @@ QDialog#routeProfileEditor QTabBar#routeModeTabs::tab {
 QDialog#routeProfileEditor QTabBar#routeModeTabs::tab:first { margin-left: 3px; }
 QDialog#routeProfileEditor QTabBar#routeModeTabs::tab:last { margin-right: 3px; }
 QDialog#routeProfileEditor QTabBar#routeModeTabs::tab:selected {
-    background: #237AE9; border: 1px solid #4193F4; border-radius: 5px; color: white;
+    background: #237AE9; border: none; border-radius: %RADIUS_ITEM%px; color: white;
 }
 QDialog#routeProfileEditor QTabBar#applicationPickerTabs::tab {
-    border-radius: 6px; margin-right: 6px; padding: 7px 16px; min-width: 118px;
+    border-radius: %RADIUS_CONTROL%px; margin-right: 6px; padding: 7px 16px; min-width: 118px;
 }
 QDialog#routeProfileEditor QHeaderView::section {
     color: #A4ABB4; background: #171B21; border: none; border-bottom: 1px solid #2F3136;
@@ -739,14 +739,14 @@ QDialog#routeProfileEditor QHeaderView::up-arrow { margin-top: 4px; }
 QDialog#routeProfileEditor QPushButton#applicationPickerReload { padding: 5px 12px; min-width: 78px; }
 QDialog#routeProfileEditor QDialogButtonBox QPushButton,
 QDialog#routeProfileEditor QPushButton#routeSecondaryButton {
-    color: #F1F3F5; background: #222529; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 8px 24px; min-width: 92px;
+    color: #F1F3F5; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 9px 25px; min-width: 92px;
 }
 QDialog#routeProfileEditor QDialogButtonBox QPushButton:hover,
 QDialog#routeProfileEditor QPushButton#routeSecondaryButton:hover { background: #292E35; }
 QDialog#routeProfileEditor QPushButton#routeSaveButton {
-    color: white; background: #237AE9; border: 1px solid #3187F3;
-    border-radius: 6px; padding: 8px 24px; min-width: 112px; font-weight: 600;
+    color: white; background: #237AE9; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 9px 25px; min-width: 112px; font-weight: 600;
 }
 QDialog#routeProfileEditor QPushButton#routeSaveButton:hover { background: #2F86F1; }
 QDialog#routeProfileEditor QScrollBar:vertical {
@@ -777,9 +777,11 @@ QDialog#routeProfileEditor QWidget#routeAdvancedSummary,
 QDialog#routeProfileEditor QWidget#routeAdvancedDetail,
 QDialog#routeProfileEditor QStackedWidget#routeAdvancedStack,
 QDialog#routeProfileEditor QScrollArea#routeAdvancedScroll { background: transparent; border: none; }
-QDialog#routeProfileEditor QFrame#routeAdvancedSidebar,
+QDialog#routeProfileEditor QFrame#routeAdvancedSidebar {
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
+}
 QDialog#routeProfileEditor QFrame#routeAdvancedStats {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #222529; border: none; border-radius: %RADIUS_CONTROL%px;
 }
 QDialog#routeProfileEditor QLabel#routeSideTitle { color: #F1F3F5; font-weight: 650; }
 QDialog#routeProfileEditor QLabel#routeStatsValue { color: #F1F3F5; font-weight: 700; }
@@ -789,52 +791,46 @@ QDialog#routeProfileEditor QLabel#routeAdvancedHero {
 QDialog#routeProfileEditor QFrame#routeAdvancedNotice,
 QDialog#routeProfileEditor QFrame#routeFallbackCard,
 QDialog#routeProfileEditor QFrame#routeOrderedRule {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
 QDialog#routeProfileEditor QFrame#routeOrderedRule:hover { border-color: #45505C; }
 QDialog#routeProfileEditor QLabel#routeDragHandle { color: #617181; font-size: 16px; }
 QDialog#routeProfileEditor QLabel#routePriorityPill {
-    color: #DDE7F0; background: #252B33; border: 1px solid #343C46; border-radius: 6px;
+    color: #DDE7F0; background: #252B33; border: none; border-radius: %RADIUS_PILL%px;
     font-weight: 700;
 }
 QDialog#routeProfileEditor QLabel#routeOrderedTitle { color: #F1F3F5; font-weight: 700; }
 QDialog#routeProfileEditor QLabel#routeActionPill,
 QDialog#routeProfileEditor QLabel#routeConditionPill {
-    color: #CFE6FF; background: #193452; border: 1px solid #285C8F;
-    border-radius: 5px; padding: 4px 8px;
+    color: #CFE6FF; background: #193452; border: none;
+    border-radius: %RADIUS_PILL%px; padding: 5px 10px;
 }
 QDialog#routeProfileEditor QLabel#routeActionPill { font-weight: 700; }
 QDialog#routeProfileEditor QLabel#routeActionPill[tone="green"],
 QDialog#routeProfileEditor QLabel#routeConditionPill[tone="green"] {
-    color: #BDF7D6; background: #17392A; border-color: #276744;
+    color: #BDF7D6; background: #17392A;
 }
 QDialog#routeProfileEditor QLabel#routeActionPill[tone="red"],
 QDialog#routeProfileEditor QLabel#routeConditionPill[tone="red"] {
-    color: #FFD0D4; background: #402126; border-color: #7F343C;
+    color: #FFD0D4; background: #402126;
 }
 QDialog#routeProfileEditor QLabel#routeActionPill[tone="purple"],
 QDialog#routeProfileEditor QLabel#routeConditionPill[tone="purple"] {
-    color: #E2D1FF; background: #2B2142; border-color: #5B4089;
+    color: #E2D1FF; background: #2B2142;
 }
 QDialog#routeProfileEditor QLabel#routeActionPill[tone="cyan"],
 QDialog#routeProfileEditor QLabel#routeConditionPill[tone="cyan"] {
-    color: #C9F4FF; background: #173744; border-color: #276275;
+    color: #C9F4FF; background: #173744;
 }
 QDialog#routeProfileEditor QToolButton#routeAdvancedIconButton {
-    background: #222529; border: 1px solid #2F3136; border-radius: 5px; padding: 6px;
+    background: #222529; border: none; border-radius: %RADIUS_CONTROL%px; padding: 7px;
 }
-QDialog#routeProfileEditor QToolButton#routeAdvancedIconButton:hover {
-    background: #292E35; border-color: #4A535E;
-}
-QDialog#routeProfileEditor QToolButton#routeAdvancedIconButton:disabled {
-    background: transparent; border-color: transparent;
-}
+QDialog#routeProfileEditor QToolButton#routeAdvancedIconButton:hover { background: #292E35; }
+QDialog#routeProfileEditor QToolButton#routeAdvancedIconButton:disabled { background: transparent; }
 QDialog#routeProfileEditor QToolButton#routeAdvancedMoreButton {
-    background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 6px;
+    background: transparent; border: none; border-radius: %RADIUS_CONTROL%px; padding: 7px;
 }
-QDialog#routeProfileEditor QToolButton#routeAdvancedMoreButton:hover {
-    background: #292E35; border-color: #4A535E;
-}
+QDialog#routeProfileEditor QToolButton#routeAdvancedMoreButton:hover { background: #292E35; }
 /* InstantPopup draws its own arrow next to the glyph, which reads as a second
    icon stuck to the first. */
 QDialog#routeProfileEditor QToolButton#routeAdvancedMoreButton::menu-indicator {
@@ -843,16 +839,14 @@ QDialog#routeProfileEditor QToolButton#routeAdvancedMoreButton::menu-indicator {
 /* The per-rule JSON button sits inside a card, so it must not claim the wide
    min-width the dialog's footer buttons use. */
 QDialog#routeProfileEditor QPushButton#routeCardJsonButton {
-    color: #C6CCD4; background: #222529; border: 1px solid #2F3136;
-    border-radius: 5px; padding: 6px 11px; min-width: 0;
+    color: #C6CCD4; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 12px; min-width: 0;
 }
-QDialog#routeProfileEditor QPushButton#routeCardJsonButton:hover {
-    background: #292E35; border-color: #4A535E;
-}
+QDialog#routeProfileEditor QPushButton#routeCardJsonButton:hover { background: #292E35; }
 /* The per-rule detail page is still the original Qt Designer layout; card
    chrome brings its group boxes, list and buttons in line with the rest. */
 QDialog#routeProfileEditor QGroupBox {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
     margin-top: 9px; padding: 12px 10px 10px 10px; font-weight: 650;
 }
 QDialog#routeProfileEditor QGroupBox::title {
@@ -860,49 +854,56 @@ QDialog#routeProfileEditor QGroupBox::title {
     left: 12px; padding: 0 5px; color: #F1F3F5; background: #171B21;
 }
 QDialog#routeProfileEditor QWidget#routeAdvancedDetail QPushButton {
-    color: #E1E4E8; background: #222529; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 7px 14px; min-width: 82px;
+    color: #E1E4E8; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 15px; min-width: 82px;
 }
-QDialog#routeProfileEditor QWidget#routeAdvancedDetail QPushButton:hover {
-    background: #292E35; border-color: #4A535E;
-}
+QDialog#routeProfileEditor QWidget#routeAdvancedDetail QPushButton:hover { background: #292E35; }
 QDialog#routeProfileEditor QListWidget#route_items { padding: 4px; }
 QDialog#routeProfileEditor QListWidget#route_items::item {
-    padding: 7px 9px; border-radius: 5px; border: none;
+    padding: 7px 9px; border-radius: %RADIUS_ITEM%px; border: none;
 }
 QDialog#routeProfileEditor QListWidget#route_items::item:hover { background: #22272E; }
 QDialog#routeProfileEditor QListWidget#route_items::item:selected {
     color: white; background: #237AE9;
 }
 QDialog#routeProfileEditor QTabWidget#rule_attr_tabs::pane {
-    background: transparent; border: 1px solid #2F3136; border-radius: 6px; top: -1px;
+    background: transparent; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; top: -1px;
 }
 QDialog#routeProfileEditor QTabBar#ruleAttrTabBar::tab {
-    color: #A4ABB4; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 5px; padding: 5px 12px; margin-right: 4px; min-width: 0;
+    color: #A4ABB4; background: #222529; border: none;
+    border-radius: %RADIUS_CONTROL%px; padding: 6px 13px; margin-right: 4px; min-width: 0;
 }
-QDialog#routeProfileEditor QTabBar#ruleAttrTabBar::tab:selected {
-    color: white; background: #237AE9; border-color: #3187F3;
-}
+QDialog#routeProfileEditor QTabBar#ruleAttrTabBar::tab:selected { color: white; background: #237AE9; }
 QDialog#routeProfileEditor QPushButton#routeLinkButton {
     color: #4DA3FF; background: transparent; border: none; padding: 4px 6px;
 }
 QDialog#routeProfileEditor QPushButton#routeLinkButton:hover { color: #7BBAFF; text-decoration: underline; }
 QDialog#routeProfileEditor QMenu {
-    color: #F1F3F5; background: #1B1E23; border: 1px solid #3A4048; border-radius: 6px;
+    color: #F1F3F5; background: #1B1E23; border: 1px solid #3A4048; border-radius: %RADIUS_CONTROL%px;
     padding: 5px;
 }
-QDialog#routeProfileEditor QMenu::item { padding: 7px 26px 7px 10px; border-radius: 4px; }
+QDialog#routeProfileEditor QMenu::item { padding: 7px 26px 7px 10px; border-radius: %RADIUS_ITEM%px; }
 QDialog#routeProfileEditor QMenu::item:selected { background: #263B55; }
 QDialog#routeProfileEditor QMenu::separator { height: 1px; background: #2F3136; margin: 4px 7px; }
 )");
 }
 
 void RouteProfileSimpleEditor::setRules(int action, const QString &rules) {
-    rules_[action] = cleanedRules(rules);
+    const QStringList cleaned = cleanedRules(rules);
+    if (rules_.value(action) == cleaned) return;
+    rules_[action] = cleaned;
     updateTotalCount();
     updateActionButtons();
-    if (selectedAction_ == action) rebuild();
+    if (selectedAction_ != action) return;
+    if (isVisible())
+        rebuild();
+    else
+        rebuildPending_ = true;
+}
+
+void RouteProfileSimpleEditor::showEvent(QShowEvent *event) {
+    QWidget::showEvent(event);
+    if (std::exchange(rebuildPending_, false)) rebuild();
 }
 
 QString RouteProfileSimpleEditor::rules(int action) const {
@@ -928,6 +929,7 @@ void RouteProfileSimpleEditor::setRuleSetCatalog(const QStringList &names) {
     ruleSetCatalog_ = names;
     ruleSetCatalog_.removeDuplicates();
     ruleSetCatalog_.sort(Qt::CaseInsensitive);
+    omnibox_->setRuleSetCatalog(ruleSetCatalog_);
 }
 
 void RouteProfileSimpleEditor::setLocalProxyTrafficEnabled(bool enabled) {
@@ -1068,7 +1070,11 @@ void RouteProfileSimpleEditor::updateActionButtons() {
 void RouteProfileSimpleEditor::rebuild() {
     while (cardsLayout_->count() > 2) {
         QLayoutItem *item = cardsLayout_->takeAt(1);
-        if (item->widget()) item->widget()->deleteLater();
+        if (QWidget *old = item->widget()) {
+            // Hidden at once: a deferred delete asked for inside a show before the event loop runs is never carried out.
+            old->hide();
+            old->deleteLater();
+        }
         delete item;
     }
     const auto presentation = actionPresentation(selectedAction_, viaLabelFor(selectedAction_));
@@ -1077,233 +1083,128 @@ void RouteProfileSimpleEditor::rebuild() {
     if (auto *icon = findChild<QLabel *>("routeHeaderIcon"))
         icon->setPixmap(MaterialIcon::pixmap(presentation.glyph, presentation.tone, 24));
 
-    quickOptionsCard_->setVisible(selectedAction_ == 2);
-
-    QStringList applications;
-    QStringList domains;
-    QStringList ruleSets;
-    QStringList network;
+    // The search field narrows every category at once; the count on each card says how much of it is left.
+    const bool searching = filter_.size() >= 2;
+    quickOptionsCard_->setVisible(selectedAction_ == 2 && !searching);
+    const auto matches = [this](const QString &rule) {
+        return ruleDisplayValue(rule).contains(filter_, Qt::CaseInsensitive) || ruleValue(rule).contains(filter_, Qt::CaseInsensitive);
+    };
+    struct Category {
+        QStringList shown;
+        int total = 0;
+    };
+    Category applications;
+    Category domains;
+    Category ruleSets;
+    Category network;
     for (const QString &rule: rules_.value(selectedAction_)) {
         const QString prefix = rulePrefix(rule);
-        if (prefix == "processName" || prefix == "processPath")
-            applications.append(rule);
-        else if (prefix == "ip" || (prefix == "ruleset" && ruleValue(rule).startsWith("geoip-")))
-            network.append(rule);
-        else if (prefix == "ruleset")
-            ruleSets.append(rule);
-        else
-            domains.append(rule);
+        Category &category = prefix == "processName" || prefix == "processPath"                                ? applications
+                             : prefix == "ip" || (prefix == "ruleset" && ruleValue(rule).startsWith("geoip-")) ? network
+                             : prefix == "ruleset"                                                             ? ruleSets
+                                                                                                               : domains;
+        ++category.total;
+        if (!searching || matches(rule)) category.shown.append(rule);
     }
     const auto remove = [this](const QString &rule) { removeRule(rule); };
     const auto menu = [this](const QString &rule, const QPoint &pos) { showRuleMenu(rule, pos); };
+    const auto addCard = [this, searching, remove, menu](const QString &title, const QString &subtitle, MaterialIcon::Glyph glyph, const char *tone,
+                                                         const Category &category, bool expanded, const std::function<void()> &add, const QString &addLabel) {
+        // A category the search leaves empty only pushes the matches down.
+        if (searching && category.shown.isEmpty()) return;
+        cardsLayout_->insertWidget(cardsLayout_->count() - 1,
+                                   new RuleCard(title, subtitle, glyph, QColor(tone), category.shown, expanded || searching, remove, add, addLabel, menu, category.total, this));
+    };
+    addCard(tr("Applications"), tr("All traffic of these programs."), MaterialIcon::Glyph::Apps, Blue, applications, true, [this] { addApplicationRules(); }, tr("Choose…"));
+    addCard(tr("Sites"), tr("Domains, with their subdomains or exact."), MaterialIcon::Glyph::Public, Cyan, domains, true, {}, {});
+    addCard(tr("Ready-made sets"), tr("Maintained lists of whole services."), MaterialIcon::Glyph::List, Purple, ruleSets, true, [this] { pickRuleSets(); }, tr("Catalog…"));
+    addCard(tr("IP addresses"), tr("Destination addresses, ranges and GeoIP lists."), MaterialIcon::Glyph::Process, Green, network, true, {}, {});
+    if (searching) {
+        if (applications.shown.isEmpty() && domains.shown.isEmpty() && ruleSets.shown.isEmpty() && network.shown.isEmpty()) {
+            auto *none = new QLabel(tr("Nothing in this list matches \"%1\".").arg(filter_), this);
+            none->setObjectName("routeEmpty");
+            none->setContentsMargins(4, 6, 4, 6);
+            cardsLayout_->insertWidget(cardsLayout_->count() - 1, none);
+        }
+        return;
+    }
     cardsLayout_->insertWidget(cardsLayout_->count() - 1,
-                               new RuleCard(tr("Applications"), tr("Match by installed app, running process, or executable."), MaterialIcon::Glyph::Apps, QColor(Blue), applications, true, remove, [this] { addApplicationRules(); }, menu, this));
-    cardsLayout_->insertWidget(cardsLayout_->count() - 1,
-                               new RuleCard(tr("Domains"), tr("Match domain names, suffixes, keywords, and regexes."), MaterialIcon::Glyph::Public, QColor(Cyan), domains, true, remove, [this] { addRule(QStringLiteral("domain")); }, menu, this));
-    cardsLayout_->insertWidget(cardsLayout_->count() - 1,
-                               new RuleCard(tr("Rule sets"), tr("Remote geosite lists, matched as a whole."), MaterialIcon::Glyph::List, QColor(Purple), ruleSets, true, remove, [this] { addRule(QStringLiteral("ruleset")); }, menu, this));
-    cardsLayout_->insertWidget(cardsLayout_->count() - 1,
-                               new RuleCard(tr("IP addresses & ranges"), tr("Match destination IP addresses, CIDR ranges, and geoip lists."), MaterialIcon::Glyph::Process, QColor(Green), network, false, remove, [this] { addRule(QStringLiteral("network")); }, menu, this));
-    cardsLayout_->insertWidget(cardsLayout_->count() - 1,
-                               new RuleCard(tr("Advanced / raw rules"), tr("Ordered conditions, exact priority, and lossless JSON."), MaterialIcon::Glyph::List, QColor(Cyan), advancedRules_, false, {}, [this] { emit advancedEditorRequested(); }, {}, this));
+                               new RuleCard(tr("Advanced / raw rules"), tr("Ordered conditions, exact priority, and lossless JSON."), MaterialIcon::Glyph::List, QColor(Cyan), advancedRules_, false, {}, [this] { emit advancedEditorRequested(); }, tr("Open"), {}, static_cast<int>(advancedRules_.size()), this));
 }
 
-void RouteProfileSimpleEditor::bulkEdit() {
-    const auto presentation = actionPresentation(selectedAction_, viaLabelFor(selectedAction_));
-    QDialog dialog(this);
-    dialog.setWindowTitle(tr("Paste rule list"));
-    dialog.setObjectName("routeAddDialog");
-    auto *layout = new QVBoxLayout(&dialog);
-    layout->setSpacing(9);
-
-    auto *hint = new QLabel(tr("Every rule of “%1”, one per line. Editing here replaces the whole list, "
-                               "and each entry lands in its own card automatically.")
-                                .arg(presentation.title),
-                            &dialog);
-    hint->setObjectName("routeMuted");
-    hint->setWordWrap(true);
-    layout->addWidget(hint);
-    auto *legend = new QLabel(tr("Prefixes: domain:  suffix:  keyword:  regex:  ruleset:  ip:  processName:  processPath:\n"
-                                 "A line without a prefix is recognised on its own — sing-box spellings "
-                                 "(domain_suffix, process_name, rule_set…) are accepted too."),
-                              &dialog);
-    legend->setObjectName("routeEmpty");
-    legend->setWordWrap(true);
-    layout->addWidget(legend);
-
-    auto *editor = new QPlainTextEdit(&dialog);
-    editor->setPlaceholderText(QStringLiteral(
-        "domain:example.com\nsuffix:example.org\nprocessName:Discord.exe\n"
-        "ruleset:geosite-openai\nip:198.51.100.0/24"));
-    QStringList sorted = rules_.value(selectedAction_);
-    std::sort(sorted.begin(), sorted.end(), [](const QString &left, const QString &right) {
-        const QString leftKind = rulePrefix(left);
-        const QString rightKind = rulePrefix(right);
-        if (leftKind != rightKind) return leftKind < rightKind;
-        return ruleValue(left).compare(ruleValue(right), Qt::CaseInsensitive) < 0;
-    });
-    editor->setPlainText(sorted.join('\n'));
-    editor->setMinimumSize(560, 300);
-    layout->addWidget(editor, 1);
-
-    auto *summary = new QLabel(&dialog);
-    summary->setObjectName("routeMuted");
-    summary->setWordWrap(true);
-    layout->addWidget(summary);
-    auto *warning = new QLabel(&dialog);
-    warning->setObjectName("routeWarning");
-    warning->setWordWrap(true);
-    warning->hide();
-    layout->addWidget(warning);
-
-    const auto parse = [editor] {
-        QStringList parsed;
-        QStringList rejected;
-        for (const QString &line: editor->toPlainText().split('\n')) {
-            const QString clean = line.trimmed();
-            if (clean.isEmpty() || clean.startsWith(QLatin1Char('#')) || clean.startsWith(QStringLiteral("//")))
-                continue;
-            const QString rule = Configs::NormalizeRuleLine(clean);
-            if (rule.isEmpty())
-                rejected.append(clean);
-            else if (!parsed.contains(rule))
-                parsed.append(rule);
+QList<RuleOmnibox::Found> RouteProfileSimpleEditor::findRules(const QString &needle) const {
+    QList<RuleOmnibox::Found> exact;
+    QList<RuleOmnibox::Found> partial;
+    QList<int> order{selectedAction_};
+    for (const int action: {0, 2, 1, 3}) {
+        if (!order.contains(action)) order << action;
+    }
+    for (const auto &[profileID, label]: viaBuckets_) {
+        if (!order.contains(viaAction(profileID))) order << viaAction(profileID);
+    }
+    for (const int action: std::as_const(order)) {
+        const QString title = isViaAction(action) ? viaLabelFor(action)
+                              : action == 0       ? tr("Direct")
+                              : action == 1       ? tr("Block")
+                              : action == 3       ? tr("WARP bypass")
+                                                  : tr("Proxy");
+        const QString tone = isViaAction(action) ? QStringLiteral("cyan")
+                             : action == 0       ? QStringLiteral("green")
+                             : action == 1       ? QStringLiteral("red")
+                             : action == 3       ? QStringLiteral("purple")
+                                                 : QString();
+        for (const QString &rule: rules_.value(action)) {
+            const QString shown = ruleDisplayValue(rule);
+            const QString value = ruleValue(rule);
+            const bool here = action == selectedAction_;
+            if (shown.compare(needle, Qt::CaseInsensitive) == 0 || value.compare(needle, Qt::CaseInsensitive) == 0)
+                exact.append({rule, action, title, tone, here});
+            else if (shown.contains(needle, Qt::CaseInsensitive) || value.contains(needle, Qt::CaseInsensitive))
+                partial.append({rule, action, title, tone, here});
         }
-        return std::pair{parsed, rejected};
-    };
-    const auto refreshSummary = [parse, summary, warning] {
-        const auto [parsed, rejected] = parse();
-        QMap<QString, int> counts;
-        for (const QString &rule: parsed) {
-            QString kind = rulePrefix(rule);
-            if (kind == QStringLiteral("processPath")) kind = QStringLiteral("processName");
-            ++counts[kind];
-        }
-        QStringList parts;
-        for (auto it = counts.cbegin(); it != counts.cend(); ++it)
-            parts.append(QStringLiteral("%1: %2").arg(ruleKindLabel(it.key())).arg(it.value()));
-        summary->setText(parts.isEmpty() ? RouteProfileSimpleEditor::tr("Nothing to add yet.")
-                                         : parts.join(QStringLiteral(" · ")));
-        warning->setVisible(!rejected.isEmpty());
-        if (!rejected.isEmpty())
-            warning->setText(RouteProfileSimpleEditor::tr("%1 line(s) will be dropped — add a prefix to keep them: %2")
-                                 .arg(rejected.size())
-                                 .arg(rejected.mid(0, 3).join(QStringLiteral(", "))));
-    };
-    connect(editor, &QPlainTextEdit::textChanged, &dialog, refreshSummary);
-    refreshSummary();
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel | QDialogButtonBox::Ok);
-    buttons->button(QDialogButtonBox::Ok)->setText(tr("Apply list"));
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addWidget(buttons);
-    dialog.setStyleSheet(styleSheet());
-    FitWindowToScreen(&dialog, QSize(660, 560));
-    editor->setFocus();
-    if (dialog.exec() != QDialog::Accepted) return;
-
-    const auto [parsed, rejected] = parse();
-    if (parsed == rules_.value(selectedAction_)) return;
-    rules_[selectedAction_] = parsed;
-    updateTotalCount();
-    emit rulesChanged(selectedAction_, rules(selectedAction_));
-    updateActionButtons();
-    rebuild();
+    }
+    // Everything this list holds is reported, so none of it is offered again; of the other lists, the first few.
+    QList<RuleOmnibox::Found> result;
+    int elsewhere = 0;
+    for (const auto &hit: exact + partial) {
+        if (hit.here || elsewhere++ < 3) result.append(hit);
+    }
+    return result;
 }
 
 void RouteProfileSimpleEditor::addApplicationRules() {
     ApplicationPickerDialog picker(this);
     themeManager()->RegisterStyle(&picker, RouteProfileSimpleEditor::dialogStyleSheet());
     if (picker.exec() != QDialog::Accepted) return;
-    bool changed = false;
-    for (const QString &rule: picker.selectedRules()) {
-        if (!rules_[selectedAction_].contains(rule)) {
-            rules_[selectedAction_].append(rule);
-            changed = true;
-        }
-    }
-    if (!changed) return;
-    emit rulesChanged(selectedAction_, rules(selectedAction_));
-    updateActionButtons();
-    rebuild();
+    addRules(picker.selectedRules());
 }
 
-void RouteProfileSimpleEditor::addRule(const QString &section) {
+void RouteProfileSimpleEditor::pickRuleSets() {
     QDialog dialog(this);
-    dialog.setWindowTitle(section == QStringLiteral("ruleset") ? tr("Add rule sets") : tr("Add routing rule"));
+    dialog.setWindowTitle(tr("Add rule sets"));
     dialog.setObjectName("routeAddDialog");
     auto *layout = new QVBoxLayout(&dialog);
-    auto *hint = new QLabel(section == QStringLiteral("network")
-                                ? tr("Paste one or more destination IP addresses or CIDR ranges, one per line.")
-                            : section == QStringLiteral("ruleset")
-                                ? tr("Pick one or more geosite lists. Each is matched as a whole.")
-                                : tr("Paste one or more values, one per line, or choose several rule sets."),
-                            &dialog);
+    auto *hint = new QLabel(tr("Pick one or more rule sets. Each is matched as a whole."), &dialog);
     hint->setObjectName("routeMuted");
     layout->addWidget(hint);
-    auto *type = new QComboBox(&dialog);
-    if (section == QStringLiteral("network")) {
-        type->addItem(tr("IP / CIDR"), "ip");
-        type->addItem(tr("GeoIP rule set"), "geoip");
-    } else if (section == QStringLiteral("ruleset")) {
-        // This card holds nothing else: a geoip set would be sorted into the address
-        // card instead, so offering the choice here would only misplace the entry.
-        type->addItem(tr("Geosite rule set"), "geosite");
-        type->hide();
-    } else {
-        type->addItem(tr("Domain"), "domain");
-        type->addItem(tr("Domain suffix"), "suffix");
-        type->addItem(tr("Domain keyword"), "keyword");
-        type->addItem(tr("Domain regex"), "regex");
-        type->addItem(tr("Geosite rule set"), "geosite");
+    auto *search = new QLineEdit(&dialog);
+    search->setPlaceholderText(tr("Search rule sets…"));
+    search->addAction(MaterialIcon::icon(MaterialIcon::Glyph::Search, QColor(Muted), 17), QLineEdit::LeadingPosition);
+    layout->addWidget(search);
+    auto *list = new QListWidget(&dialog);
+    list->setSelectionMode(QAbstractItemView::MultiSelection);
+    list->setMinimumHeight(280);
+    const QStringList present = rules_.value(selectedAction_);
+    for (const QString &name: ruleSetCatalog_) {
+        const QString rule = QStringLiteral("ruleset:") + name;
+        if (present.contains(rule)) continue;
+        const bool geoip = name.startsWith(QStringLiteral("geoip-"));
+        auto *item = new QListWidgetItem(MaterialIcon::icon(geoip ? MaterialIcon::Glyph::Public : MaterialIcon::Glyph::List, QColor(geoip ? Green : Purple), 16), name, list);
+        item->setData(Qt::UserRole, rule);
     }
-    layout->addWidget(type);
-    auto *valueRow = new QHBoxLayout;
-    auto *value = new QPlainTextEdit(&dialog);
-    value->setPlaceholderText(tr("One value per line…"));
-    value->setMinimumHeight(112);
-    valueRow->addWidget(value, 1);
-    layout->addLayout(valueRow);
-
-    auto *catalog = new QWidget(&dialog);
-    auto *catalogLayout = new QVBoxLayout(catalog);
-    catalogLayout->setContentsMargins(0, 0, 0, 0);
-    catalogLayout->setSpacing(8);
-    auto *catalogSearch = new QLineEdit(catalog);
-    catalogSearch->setPlaceholderText(tr("Search rule sets…"));
-    catalogSearch->addAction(MaterialIcon::icon(MaterialIcon::Glyph::Search, QColor(Muted), 17), QLineEdit::LeadingPosition);
-    catalogLayout->addWidget(catalogSearch);
-    auto *catalogList = new QListWidget(catalog);
-    catalogList->setSelectionMode(QAbstractItemView::MultiSelection);
-    catalogList->setMinimumHeight(220);
-    catalogLayout->addWidget(catalogList);
-    layout->addWidget(catalog);
-
-    const auto updateCatalog = [this, type, valueRow, catalog, catalogList, catalogSearch] {
-        const QString kind = type->currentData().toString();
-        const bool showCatalog = kind == QStringLiteral("geosite") || kind == QStringLiteral("geoip");
-        catalog->setVisible(showCatalog);
-        for (int index = 0; index < valueRow->count(); ++index)
-            if (auto *widget = valueRow->itemAt(index)->widget()) widget->setVisible(!showCatalog);
-        catalogList->clear();
-        if (!showCatalog) return;
-        const QString prefix = kind + '-';
-        for (const QString &name: ruleSetCatalog_) {
-            if (!name.startsWith(prefix, Qt::CaseInsensitive)) continue;
-            auto *item = new QListWidgetItem(name.mid(prefix.size()), catalogList);
-            item->setData(Qt::UserRole, name);
-        }
-        catalogSearch->clear();
-        catalogSearch->setFocus();
-    };
-    connect(type, &QComboBox::currentIndexChanged, &dialog, [updateCatalog](int) { updateCatalog(); });
-    connect(catalogSearch, &QLineEdit::textChanged, &dialog, [catalogList](const QString &needle) {
-        for (int row = 0; row < catalogList->count(); ++row) {
-            auto *item = catalogList->item(row);
-            const bool visible = item->text().contains(needle, Qt::CaseInsensitive) || item->data(Qt::UserRole).toString().contains(needle, Qt::CaseInsensitive);
-            item->setHidden(!visible);
-        }
+    layout->addWidget(list, 1);
+    connect(search, &QLineEdit::textChanged, &dialog, [list](const QString &needle) {
+        for (int row = 0; row < list->count(); ++row) list->item(row)->setHidden(!list->item(row)->text().contains(needle, Qt::CaseInsensitive));
     });
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel | QDialogButtonBox::Ok);
     buttons->button(QDialogButtonBox::Ok)->setText(tr("Add selected"));
@@ -1312,33 +1213,27 @@ void RouteProfileSimpleEditor::addRule(const QString &section) {
     layout->addWidget(buttons);
     dialog.setStyleSheet(styleSheet());
     dialog.setMinimumWidth(460);
-    updateCatalog();
-    if (section == QStringLiteral("ruleset"))
-        catalogSearch->setFocus();
-    else
-        value->setFocus();
+    search->setFocus();
     if (dialog.exec() != QDialog::Accepted) return;
-    const QString kind = type->currentData().toString();
-    const bool selectedRuleSet = kind == QStringLiteral("geosite") || kind == QStringLiteral("geoip");
-    QStringList values;
-    if (selectedRuleSet) {
-        for (QListWidgetItem *item: catalogList->selectedItems())
-            values.append(item->data(Qt::UserRole).toString());
-    } else {
-        values = cleanedRules(value->toPlainText());
-    }
-    if (values.isEmpty()) return;
-    const QString prefix = selectedRuleSet ? QStringLiteral("ruleset") : kind;
-    bool changed = false;
-    for (const QString &entry: values) {
-        const QString rule = prefix + ':' + entry;
+    QStringList picked;
+    for (QListWidgetItem *item: list->selectedItems()) picked.append(item->data(Qt::UserRole).toString());
+    addRules(picked);
+}
+
+void RouteProfileSimpleEditor::addRules(const QStringList &rules) {
+    int added = 0;
+    for (const QString &rule: rules) {
         if (rules_[selectedAction_].contains(rule)) continue;
         rules_[selectedAction_].append(rule);
-        changed = true;
+        ++added;
     }
-    if (!changed) return;
+    if (added == 0) {
+        if (!rules.isEmpty()) omnibox_->setFeedback(tr("Already in this list."));
+        return;
+    }
+    omnibox_->setFeedback(tr("%n rule(s) added.", "", added));
     updateTotalCount();
-    emit rulesChanged(selectedAction_, rules(selectedAction_));
+    emit rulesChanged(selectedAction_, this->rules(selectedAction_));
     updateActionButtons();
     rebuild();
 }

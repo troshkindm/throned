@@ -627,7 +627,7 @@ QDialog#diagnosticsWindow QLabel[diagnosticRole="stepTime"] { color: #747C86; }
 QDialog#diagnosticsWindow QLabel[diagnosticRole="factName"] { color: #747C86; }
 QDialog#diagnosticsWindow QLabel[diagnosticRole="factValue"] { color: #F1F3F5; }
 QDialog#diagnosticsWindow QLabel[diagnosticRole="finding"] {
-    color: #E8A33D; background: #3A2227; border-radius: 5px; padding: 5px 8px;
+    color: #E8A33D; background: #3A2227; border-radius: %RADIUS_CONTROL%px; padding: 5px 8px;
 }
 QDialog#diagnosticsWindow QLabel[diagnosticRole="totalDown"] { color: #2F91FF; font-size: 22px; font-weight: 600; }
 QDialog#diagnosticsWindow QLabel[diagnosticRole="totalUp"] { color: #2EBC75; font-size: 22px; font-weight: 600; }
@@ -635,7 +635,7 @@ QDialog#diagnosticsWindow QLabel[diagnosticRole="total"] { font-size: 22px; font
 QDialog#diagnosticsWindow QLabel[diagnosticRole="totalMuted"] { color: #A4ABB4; font-size: 19px; font-weight: 600; }
 /* One frame around the set, dividers inside it: four bordered buttons pushed together
    double every seam and read as squashed rather than as one control. */
-QFrame#diagnosticSegmented { background: #222529; border: 1px solid #2F3136; border-radius: 6px; }
+QFrame#diagnosticSegmented { background: #222529; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; }
 QDialog#diagnosticsWindow QPushButton#diagnosticRange {
     background: transparent; border: 0; border-left: 1px solid #2F3136;
     border-radius: 0; padding: 7px 14px; color: #A4ABB4;
@@ -658,7 +658,7 @@ QFrame#diagnosticRailPanel { background: #171B21; border: 0; border-right: 1px s
 /* Scoped through the dialog so it outweighs the generic button rule below, which
    otherwise fills every rail entry and makes the whole rail look like a keypad. */
 QDialog#diagnosticsWindow QPushButton#diagnosticRail {
-    text-align: left; padding: 9px 10px; border: 1px solid transparent; border-radius: 8px;
+    text-align: left; padding: 9px 10px; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px;
     background: transparent; color: #A4ABB4;
 }
 QDialog#diagnosticsWindow QPushButton#diagnosticRail:hover { background: #222529; }
@@ -669,13 +669,13 @@ QLabel#diagnosticStamp { padding: 6px 10px; }
 QStackedWidget#diagnosticPages { background: #1B1E23; }
 QDialog#diagnosticsWindow QScrollArea { background: transparent; }
 QFrame#diagnosticVerdict, QFrame#diagnosticConnectionDetail, QFrame#diagnosticCard {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 8px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
-QFrame#diagnosticPath { background: #171B21; border: 1px solid #2F3136; border-radius: 8px; }
+QFrame#diagnosticPath { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; }
 QWidget#diagnosticHealthRow { border-top: 1px solid #2F3136; }
 QWidget#diagnosticHealthRow[attention="true"] { background: #3A2227; }
 QDialog#diagnosticsWindow QPushButton, QToolButton#diagnosticRuleButton {
-    background: #222529; border: 1px solid #2F3136; border-radius: 6px; padding: 8px 12px; color: #F1F3F5;
+    background: #222529; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; padding: 8px 12px; color: #F1F3F5;
 }
 QDialog#diagnosticsWindow QPushButton:hover, QToolButton#diagnosticRuleButton:hover { background: #292D33; border-color: #4A4F57; }
 QDialog#diagnosticsWindow QPushButton[primary="true"] { background: #193452; border-color: #237AE9; }
@@ -683,7 +683,7 @@ QDialog#diagnosticsWindow QPushButton:checked { background: #193452; border-colo
 QDialog#diagnosticsWindow QPushButton:disabled { color: #747C86; border-color: #2F3136; }
 QDialog#diagnosticsWindow QPushButton#diagnosticHealthAction { padding: 5px 10px; color: #2F91FF; }
 QLineEdit#diagnosticAddress, QLineEdit#diagnosticCompare, QComboBox#diagnosticApps {
-    background: #222529; color: #F1F3F5; border: 1px solid #2F3136; border-radius: 6px;
+    background: #222529; color: #F1F3F5; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px;
     padding: 8px 10px; min-height: 20px;
 }
 QLineEdit#diagnosticAddress:focus, QLineEdit#diagnosticCompare:focus, QComboBox#diagnosticApps:focus { border-color: #237AE9; }
@@ -694,14 +694,14 @@ QComboBox#diagnosticApps::drop-down {
 }
 QComboBox#diagnosticApps::down-arrow { image: url("%CHEVRON_DOWN%"); width: 14px; height: 14px; }
 QTreeWidget#diagnosticConnections, QTreeWidget#diagnosticMatrix {
-    background: #171B21; color: #F1F3F5; border: 1px solid #2F3136; border-radius: 6px; outline: 0;
+    background: #171B21; color: #F1F3F5; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; outline: 0;
 }
 QTreeWidget#diagnosticConnections::item { padding: 9px 7px; border-bottom: 1px solid #2F3136; }
 QTreeWidget#diagnosticMatrix::item { padding: 7px 7px; border-bottom: 1px solid #2F3136; }
 QTreeWidget#diagnosticConnections::item:selected, QTreeWidget#diagnosticMatrix::item:selected { background: #143C48; color: #F1F3F5; }
 QDialog#diagnosticsWindow QHeaderView::section { background: #222529; color: #A4ABB4; border: 0; padding: 8px; }
 QPlainTextEdit#diagnosticReportPreview {
-    background: #171B21; color: #A4ABB4; border: 1px solid #2F3136; border-radius: 6px; padding: 9px 11px;
+    background: #171B21; color: #A4ABB4; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; padding: 9px 11px;
 }
 QDialog#diagnosticsWindow QCheckBox { color: #DDE2E7; spacing: 8px; background: transparent; }
 QDialog#diagnosticsWindow QCheckBox::indicator {

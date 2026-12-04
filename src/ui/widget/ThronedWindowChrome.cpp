@@ -123,6 +123,8 @@ namespace ThronedChrome {
 ThronedTitleBar *install(QWidget *window, const QString &context) {
     auto *titleBar = new ThronedTitleBar(context, window);
     if (window == nullptr) return titleBar;
+    // Without WS_MAXIMIZEBOX Windows maximizes a dialog over the whole monitor, so its buttons sat under the taskbar.
+    if (window->windowType() == Qt::Dialog) window->setWindowFlag(Qt::WindowMaximizeButtonHint, true);
 
     auto *agent = new QWK::WidgetWindowAgent(window);
     // A refused setup leaves the ordinary native title bar visible above ours,

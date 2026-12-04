@@ -902,7 +902,7 @@ DialogManageRoutes::DialogManageRoutes(QWidget *parent) : QDialog(parent), ui(ne
     const QString routeSettingsStyleTemplate = RouteProfileSimpleEditor::dialogStyleSheet() + QStringLiteral(R"(
 QDialog#routeProfileEditor QWidget#routeSettingsBody { background: #1B1E23; }
 QDialog#routeProfileEditor QFrame#routeSettingsSidebar {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
 QDialog#routeProfileEditor QLabel#routeSettingsTitle {
     color: #F1F3F5; font-size: 14px; font-weight: 700; padding: 0 3px 4px 3px;
@@ -917,15 +917,15 @@ QDialog#routeProfileEditor QLabel#routeSettingsMuted { color: #AEB7C2; }
 QDialog#routeProfileEditor QLabel#hijack_deprecated { color: #C42B35; }
 QDialog#routeProfileEditor QFrame#routeProfilesCard,
 QDialog#routeProfileEditor QFrame#routeProfilesHint {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px;
 }
 QDialog#routeProfileEditor QListWidget#routeProfilesList {
-    background: #14181E; border: 1px solid #2F3136; border-radius: 6px;
+    background: #14181E; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px;
     outline: none; padding: 5px;
 }
 QDialog#routeProfileEditor QPushButton#routeSettingsNav {
     color: #DDE2E7; background: transparent; border: 1px solid transparent;
-    border-radius: 8px; padding: 9px 11px; text-align: left;
+    border-radius: %RADIUS_CONTROL%px; padding: 9px 11px; text-align: left;
 }
 QDialog#routeProfileEditor QPushButton#routeSettingsNav:hover:!checked { background: #222529; }
 QDialog#routeProfileEditor QPushButton#routeSettingsNav:checked {
@@ -938,11 +938,11 @@ QDialog#routeProfileEditor QTabWidget#routeSettingsPages > QWidget > QWidget {
     background: transparent;
 }
 QDialog#routeProfileEditor QTabWidget::pane {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
 QDialog#routeProfileEditor QTabBar::tab {
     color: #AEB7C2; background: #171B21; border: 1px solid transparent;
-    border-radius: 6px; margin: 0 7px 5px 0; padding: 10px 14px;
+    border-radius: %RADIUS_CONTROL%px; margin: 0 7px 5px 0; padding: 10px 14px;
     min-width: 142px; min-height: 22px;
 }
 QDialog#routeProfileEditor QTabBar::tab:selected {
@@ -953,13 +953,13 @@ QDialog#routeProfileEditor QTabBar::tab:hover:!selected {
 }
 QDialog#routeProfileEditor QGroupBox {
     color: #F1F3F5; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 7px; margin-top: 14px; padding: 12px;
+    border-radius: %RADIUS_PANEL%px; margin-top: 14px; padding: 12px;
 }
 QDialog#routeProfileEditor QGroupBox::title {
     subcontrol-origin: margin; left: 12px; padding: 0 5px; color: #DDE2E7; font-weight: 600;
 }
 QDialog#routeProfileEditor QListWidget#routeProfilesList::item {
-    border-radius: 5px; padding: 8px 10px; margin: 2px;
+    border-radius: %RADIUS_ITEM%px; padding: 8px 10px; margin: 2px;
 }
 QDialog#routeProfileEditor QListWidget#routeProfilesList::item:selected {
     color: white; background: #193E69; border: 1px solid #237AE9;
@@ -1165,7 +1165,8 @@ QDialog#routeProfileEditor QCheckBox { color: #DDE2E7; spacing: 8px; }
     // The size it was last closed at, which the layout still grows to its minimum; else the .ui geometry, grown once a translation outgrows it.
     const QStringList savedSize = snapshot_.routing_settings_size.split('x');
     const QSize savedInitial = savedSize.size() == 2 ? QSize(savedSize[0].toInt(), savedSize[1].toInt()) : QSize();
-    if (!savedInitial.isEmpty()) resize(savedInitial.expandedTo(minimumSize()).boundedTo(screen()->availableGeometry().size()));
+    // Fitted like the first open: bounding by the bare work area left no room for the frame, so Save sat under the taskbar.
+    if (!savedInitial.isEmpty()) FitWindowToScreen(this, savedInitial);
     connect(this, &QDialog::finished, this, [this] {
         if (windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)) return;
         const auto &settings = Configs::dataManager->settingsRepo;

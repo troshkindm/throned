@@ -9,7 +9,6 @@
 
 #include <optional>
 
-#include "include/database/entities/EndpointSource.h"
 #include "include/database/entities/GroupSort.h"
 
 namespace Configs {
@@ -169,8 +168,6 @@ public:
     int route_id = -1;
     // Keep a routing profile from what the subscription ships (RouteProfile::source_gid names the group).
     bool import_sub_route = false;
-    // Inherit (profiles keep their own addresses), Address or IpList.
-    EndpointSource endpoint;
 
     QList<int> column_width;
     // Bits of ProfilesTableModel::Column; type, address, name, latency and traffic by default.
@@ -179,7 +176,7 @@ public:
     // Members; while a kept sort runs, in its order.
     QList<int> profiles;
     // The manual arrangement of the members, pinned ones included: unsorted rows follow it, members it lacks go last.
-    // Starting a kept sort saves the arrangement here for RestoreOriginalOrder.
+    // Starting a kept sort saves the arrangement here for RestoreOriginalOrder; a subscription refresh resets it to the subscription's order.
     QList<int> custom_order;
     // Shown first, in this order, whatever the sort; each keeps its place in the arrangement for when it is unpinned.
     QList<int> pinned;

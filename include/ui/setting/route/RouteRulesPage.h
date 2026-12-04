@@ -53,13 +53,14 @@ private:
     // The row holding rule, which need not be its first one.
     [[nodiscard]] int rowOf(const std::shared_ptr<Configs::RouteRule>& rule) const;
     // Rows from profile->Rules again, then the row holding keep is selected.
-    void rebuild(const std::shared_ptr<Configs::RouteRule>& keep, bool recompute);
+    void rebuild(const std::shared_ptr<Configs::RouteRule>& keep, bool recompute, bool keepDraft = false);
     void onRowSelected(int row);
     void showPage(QWidget* page);
     void fitDetailWidth();
     void updateActions();
     void rowEdited(int row);
     void scheduleQuickListRebuild();
+    void runQuickListRebuild();
 
     void addRule();
     void duplicateRow(int row);
@@ -90,4 +91,5 @@ private:
     EndpointRulePanel* endpointPanel = nullptr;
     QWidget* placeholder = nullptr;
     bool quickListRebuildQueued = false;
+    std::shared_ptr<Configs::RouteRule> quickListEdited;
 };

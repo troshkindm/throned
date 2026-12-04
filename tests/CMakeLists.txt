@@ -144,6 +144,9 @@ throned_add_qt_test(throned_rule_line_tests
         SOURCES test_rule_line.cpp ${PROJECT_SOURCE_DIR}/src/database/entities/RuleLine.cpp
         LIBRARIES Qt6::Widgets Qt6::Network)
 
+throned_add_qt_test(throned_store_applications_tests
+        SOURCES test_store_applications.cpp ${PROJECT_SOURCE_DIR}/src/ui/setting/StoreApplications.cpp)
+
 throned_add_qt_test(throned_share_link_tests
         SOURCES test_share_link.cpp ${PROJECT_SOURCE_DIR}/src/global/ShareLinkB64.cpp)
 

@@ -690,13 +690,22 @@ private:
 
 class Parser {
 public:
-    explicit Parser(const ParseSink &sink) : sink(sink) {}
+    Parser(const ParseSink &sink, QString fileName) : sink(sink), fileName(std::move(fileName)) {}
 
     void document(std::string_view raw, bool allowBase64, bool needParse, int depth, const QString &overrideName = QString());
     [[nodiscard]] bool ok() const { return !failed; }
 
+    // Names a lone unnamed profile after the file, then hands it to the sink.
+    void finish() {
+        if (held != nullptr) setNameIfEmpty(*held, {fileName});
+        release();
+    }
+
 private:
     const ParseSink &sink;
+    const QString fileName;
+    // A file's first profile waits until it is known to be the only one.
+    ProfilePtr held;
     int produced = 0;
     bool failed = false;
     int reported = 0;
@@ -704,7 +713,17 @@ private:
     void produce(ProfilePtr ent) {
         if (ent == nullptr) return;
         ++produced;
+        if (!fileName.isEmpty() && produced == 1) {
+            held = std::move(ent);
+            return;
+        }
+        release();
         if (sink.profile) sink.profile(std::move(ent));
+    }
+
+    void release() {
+        if (held != nullptr && sink.profile) sink.profile(std::move(held));
+        held.reset();
     }
 
     // `source` is a callable: labels are only built for items that have something to report.
@@ -756,8 +775,8 @@ private:
     void clash(std::string_view text);
     void clashProxy(const fkyaml::node &node, int index);
     void wireguardFile(std::string_view text, const QString &overrideName);
-    void openVpnFile(std::string_view text);
-    void openConnectProfile(std::string_view text);
+    void openVpnFile(std::string_view text, const QString &fallbackName);
+    void openConnectProfile(std::string_view text, const QString &fallbackName);
     void link(std::string_view line, int depth, const QString &overrideName);
     void jsonLink(const QString &str, bool throneAdd);
     void vpnLink(const QString &str, int depth);
@@ -806,13 +825,14 @@ void Parser::documentBody(std::string_view text, bool needParse, int depth, cons
         return;
     }
 
+    // At depth 0 the whole file is this one config.
     if (looksLikeOvpnConfig(text)) {
-        openVpnFile(text);
+        openVpnFile(text, depth == 0 ? fileName : QString());
         return;
     }
 
     if (looksLikeOpenConnectProfile(text)) {
-        openConnectProfile(text);
+        openConnectProfile(text, depth == 0 ? fileName : QString());
         return;
     }
 
@@ -936,11 +956,46 @@ void Parser::xray(const QJsonDocument &doc, XraySubType type) {
     } else {
         return;
     }
-    int index = 0;
-    for (const auto &o: outbounds) {
-        ++index;
-        if (!o.isObject()) continue;
-        xrayOutbound(o.toObject(), index);
+    // An outbound another one dials through is a link of that chain, not a server of its own.
+    QHash<QString, qsizetype> byTag;
+    QList<QStringList> dialers;
+    QSet<QString> linked;
+    for (qsizetype i = 0; i < outbounds.size(); ++i) {
+        const auto out = outbounds[i].toObject();
+        const auto tag = out["tag"].toString();
+        dialers << Configs::XrayDialerProxyTags(out);
+        for (const auto &next: std::as_const(dialers.last())) {
+            if (next != tag) linked.insert(next);
+        }
+        if (!tag.isEmpty() && !byTag.contains(tag)) byTag.insert(tag, i);
+    }
+    for (qsizetype i = 0; i < outbounds.size(); ++i) {
+        const int index = static_cast<int>(i) + 1;
+        const auto out = outbounds[i].toObject();
+        const auto tag = out["tag"].toString();
+        if (out.isEmpty() || isXrayInfraProtocol(out["protocol"].toString())) continue;
+        if (!tag.isEmpty() && linked.contains(tag)) continue;
+        QJsonArray chain{out};
+        QSet<QString> seen{tag};
+        auto pending = dialers[i];
+        while (!pending.isEmpty()) {
+            const auto next = pending.takeFirst();
+            if (seen.contains(next) || !byTag.contains(next)) continue;
+            seen.insert(next);
+            const auto at = byTag.value(next);
+            chain.append(outbounds[at]);
+            pending << dialers[at];
+        }
+        if (chain.size() == 1) {
+            xrayOutbound(out, index);
+            continue;
+        }
+        // Only the outbounds go: with no routing Xray sends everything to the first one, the head of the chain.
+        auto ent = Configs::ProfilesRepo::NewProfile("custom");
+        ent->Custom()->type = Configs::Custom::CustomXrayFullConfig;
+        ent->Custom()->config = QJsonObject2QString(QJsonObject{{"outbounds", chain}}, false);
+        if (!tag.isEmpty()) ent->Custom()->name = tag;
+        accept(ent, true, {}, [&] { return xraySource(tag, index); });
     }
 }
 
@@ -1089,9 +1144,11 @@ void Parser::wireguardFile(std::string_view text, const QString &overrideName) {
     });
 }
 
-void Parser::openVpnFile(std::string_view text) {
+// fallbackName is set before the parse: the config's friendly name overrides it, the server host only fills an empty one.
+void Parser::openVpnFile(std::string_view text, const QString &fallbackName) {
     QStringList problems;
     auto ent = Configs::ProfilesRepo::NewProfile("openvpn");
+    ent->outbound->name = fallbackName;
     Validation::Issues issues;
     const bool ok = scoped([&] { return Configs::ParseOvpnConfig(toQString(text), *ent->OpenVPN(), &problems); }, issues);
     appendImporterNotes(issues, problems, ok);
@@ -1100,7 +1157,7 @@ void Parser::openVpnFile(std::string_view text) {
     });
 }
 
-void Parser::openConnectProfile(std::string_view text) {
+void Parser::openConnectProfile(std::string_view text, const QString &fallbackName) {
     QStringList problems;
     const auto str = toQString(text);
     const auto kind = [] { return QCoreApplication::translate("Validation", "OpenConnect profile"); };
@@ -1124,6 +1181,8 @@ void Parser::openConnectProfile(std::string_view text) {
     }
 
     auto ent = Configs::ProfilesRepo::NewProfile("openconnect");
+    // As in openVpnFile: the server address only fills an empty name.
+    ent->outbound->name = fallbackName;
     Validation::Issues issues;
     const bool ok = scoped([&] { return Configs::ParseOpenConnectProfile(str, *ent->OpenConnect(), &problems); }, issues);
     appendImporterNotes(issues, problems, ok);
@@ -1310,7 +1369,7 @@ void Parser::vpnLink(const QString &str, int depth) {
 }
 } // namespace
 
-bool ParseDocument(QByteArray body, const ParseSink &sink) {
+bool ParseDocument(QByteArray body, const ParseSink &sink, const QString &fileName) {
     scan::trimInPlace(body);
     if (body.isEmpty()) return true;
 
@@ -1320,8 +1379,9 @@ bool ParseDocument(QByteArray body, const ParseSink &sink) {
         if (auto decoded = QByteArray::fromBase64(body); !decoded.isEmpty()) body = std::move(decoded);
     }
 
-    Parser parser(sink);
+    Parser parser(sink, fileName);
     parser.document(scan::view(body), false, true, 0);
+    parser.finish();
     return parser.ok();
 }
 

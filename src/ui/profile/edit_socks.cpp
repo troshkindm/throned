@@ -14,9 +14,15 @@ EditSocks::EditSocks(QWidget *parent)
       ui(new Ui::EditSocks) {
     ui->setupUi(this);
     ui->version->addItem(QStringLiteral("4a"));
+    useGateway = new QCheckBox(tr("Use network gateway"), this);
+    useGateway->setToolTip(tr("Connect to the current network's gateway instead of the server address"));
+    connect(useGateway, &QCheckBox::toggled, this, [this] {
+        if (editor_state_changed) editor_state_changed();
+    });
 }
 
 EditSocks::~EditSocks() {
+    delete useGateway.data();
     delete ui;
 }
 
@@ -28,6 +34,7 @@ void EditSocks::onStart(std::shared_ptr<Configs::Profile> _ent) {
                                                                                                  : socksVersion4Index);
     ui->username->setText(outbound->username);
     ui->password->setText(outbound->password);
+    useGateway->setChecked(outbound->use_gateway);
 }
 
 bool EditSocks::onEnd() {
@@ -38,7 +45,16 @@ bool EditSocks::onEnd() {
     outbound->socks4a = version == socksVersion4aIndex;
     outbound->username = ui->username->text().trimmed();
     outbound->password = ui->password->text();
+    outbound->use_gateway = useGateway->isChecked();
     return true;
+}
+
+QString EditSocks::lockedAddressText() {
+    return useGateway->isChecked() ? tr("Network gateway") : QString();
+}
+
+QWidget *EditSocks::commonRowWidget() {
+    return useGateway;
 }
 
 void EditSocks::bindValidation(Validation::Form &form) {

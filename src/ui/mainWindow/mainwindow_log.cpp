@@ -83,6 +83,18 @@ std::array<QColor, 4> logLevelColors(const ThronedThemeColors &colors) {
             calmLogColor(colors.danger, colors.text, 0.55f)};
 }
 
+// Evenly spaced hues at one lightness, each walked to the same contrast so no connection reads louder.
+QList<QColor> connectionColors(const QColor &surface) {
+    constexpr int count = 16;
+    const float lightness = surface.lightnessF() < 0.5f ? 0.66f : 0.42f;
+    QList<QColor> colors;
+    colors.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        colors.append(ContrastSeparated(QColor::fromHslF(static_cast<float>(i) / count, 0.5f, lightness), surface, 4.0));
+    }
+    return colors;
+}
+
 QPixmap levelDotPixmap(const QColor &color, int size, qreal dpr) {
     QPixmap pixmap(QSize(size, size) * dpr);
     pixmap.setDevicePixelRatio(dpr);
@@ -125,18 +137,13 @@ void MainWindow::setLogHighlighter(bool darkMode) {
     const auto palette = themeManager()->Colors();
     const auto levels = logLevelColors(palette);
     Qv2ray::ui::LogColors colors;
-    colors.text = palette.text;
     colors.muted = levels[0];
     colors.info = levels[1];
     colors.warn = levels[2];
     colors.error = levels[3];
-    colors.ok = palette.success;
-    colors.host = mixColors(palette.accent, palette.text, 0.35f);
-    colors.inbound = calmLogColor(palette.accent, palette.text, 0.6f);
-    colors.outbound = calmLogColor(palette.success, palette.text, 0.6f);
-    colors.dns = calmLogColor(palette.warning, palette.text, 0.45f);
-    colors.router = mixColors(palette.accent, palette.success, 0.5f);
-    colors.other = palette.textSubtle;
+    colors.connections = connectionColors(palette.surface);
+    // Cyan, so it never reads as the blue INFO word.
+    colors.address = ContrastSeparated(calmLogColor(QColor::fromHslF(190.0f / 360.0f, 0.6f, 0.5f), palette.text, 0.5f), palette.surface, 4.5);
     colors.searchBackground = darkMode ? QColor(150, 110, 0) : QColor(255, 225, 90);
     colors.searchForeground = darkMode ? QColor(Qt::white) : QColor(Qt::black);
 

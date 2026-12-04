@@ -56,7 +56,8 @@ QNetworkProxy MixedInboundProxy() {
 bool RequestUsesMixedInbound(bool useProxy, QString *error) {
     const auto &settings = Configs::dataManager->settingsRepo;
     const bool guarded = Sys::KillSwitch::BlocksAppTraffic();
-    if (!settings->net_use_proxy && !settings->spmode_system_proxy && !useProxy && !guarded) return false;
+    // System proxy mode is no reason: the setting promises a direct request when off (#8).
+    if (!settings->net_use_proxy && !useProxy && !guarded) return false;
     if (Engine::Lifecycle::RunningProfileId() < 0) {
         *error = guarded ? QObject::tr("The kill switch blocks this request while no profile is running.")
                          : QObject::tr("Request with proxy but no profile started.");
@@ -68,10 +69,11 @@ bool RequestUsesMixedInbound(bool useProxy, QString *error) {
 }
 
 namespace {
-// A running profile's internal inbound carries every app-owned request; without one the mixed inbound does as the settings ask.
+// A running profile's internal inbound carries every app-owned request that is meant to be proxied; without one the mixed inbound does.
 QString configureProxy(QNetworkAccessManager &accessManager, bool forceProxy) {
     const auto &settings = Configs::dataManager->settingsRepo;
-    if (settings->internal_proxy_port > 0 && !settings->internal_proxy_auth.isEmpty()) {
+    const bool proxied = settings->net_use_proxy || forceProxy || Sys::KillSwitch::BlocksAppTraffic();
+    if (proxied && settings->internal_proxy_port > 0 && !settings->internal_proxy_auth.isEmpty()) {
         QNetworkProxy proxy;
         proxy.setType(QNetworkProxy::HttpProxy);
         proxy.setHostName("127.0.0.1");

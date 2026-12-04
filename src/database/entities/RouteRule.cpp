@@ -7,6 +7,7 @@
 #include "include/configs/ProcessRules.h"
 
 #include "include/database/ProfilesRepo.h"
+#include "include/database/GroupsRepo.h"
 #include "include/global/Configs.hpp"
 
 #include <srslist.h>
@@ -335,11 +336,11 @@ bool routeRuleKnownRuleSet(const QString& name) {
     return it != ruleSetList.end() && it->first == key;
 }
 
-// The build downloads any URL naming a .srs file; only http(s) ones can succeed.
+// The build downloads any URL naming a .srs or .json file; only http(s) ones can succeed.
 bool routeRuleRuleSetUrl(const QString& text) {
     const QUrl url(text);
     const QString scheme = url.scheme().toLower();
-    return url.isValid() && (scheme == "http" || scheme == "https") && !url.host().isEmpty() && url.fileName().contains(".srs");
+    return (scheme == "http" || scheme == "https") && !url.host().isEmpty() && !rule_set_url_format(url).isEmpty();
 }
 
 // Shared profiles travel between systems, so both path styles count.
@@ -433,7 +434,7 @@ QString routeRuleProcessPathProblem(const QString& value, Validation::Severity* 
 
 QString routeRuleRuleSetProblem(const QString& value, Validation::Severity*) {
     if (routeRuleKnownRuleSet(value) || routeRuleRuleSetUrl(value)) return {};
-    return QCoreApplication::translate("Validation", "Unknown rule-set. Use a built-in name such as geosite-google, or an http(s) URL of a binary .srs file.");
+    return QCoreApplication::translate("Validation", "Unknown rule-set. Use a built-in name such as geosite-google, or an http(s) URL of a .srs or .json rule-set file.");
 }
 
 bool routeRuleUnroutable(const std::shared_ptr<Profile>& ent) {
@@ -449,8 +450,16 @@ QString routeRuleOutboundProblem(int id) {
     if (ent == nullptr || ent->outbound == nullptr)
         return QCoreApplication::translate("Validation", "The outbound profile no longer exists; pick another one.");
     const QString name = ent->outbound->DisplayName();
+    if (ent->outbound->IsXrayFullConfig()) {
+        const auto group = dataManager->groupsRepo->GetGroup(ent->gid);
+        if (group && (group->front_proxy_id >= 0 || group->landing_proxy_id >= 0))
+            return QCoreApplication::translate("Validation", "An Xray full config used in a routing rule cannot have a group front or landing proxy.");
+        return {};
+    }
     if (routeRuleUnroutable(ent))
         return QCoreApplication::translate("Validation", "Routing rules cannot use \"%1\": extra core profiles and full configs are not supported. Pick another outbound.").arg(name);
+    if (ent->type == "autoselector")
+        return QCoreApplication::translate("Validation", "Autoselector profiles cannot be used as route rule outbound. They are inherently too heavy to be used as auxiliary outbounds.");
     if (ent->type != "chain") return {};
     const auto chain = ent->Chain();
     if (chain == nullptr || chain->list.isEmpty())

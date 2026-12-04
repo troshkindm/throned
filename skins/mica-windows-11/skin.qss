@@ -139,7 +139,7 @@ QDialog#basicSettingsDialog[custom-style="true"] QWidget#settingsLegacyPage QDou
     background: %MATERIAL_FIELD%;
     border: 1px solid %MATERIAL_DIVIDER%;
     border-bottom: 1px solid %MATERIAL_FIELD_EDGE%;
-    border-radius: 5px;
+    border-radius: %RADIUS_CONTROL%px;
     padding: 5px 8px;
     selection-background-color: #237AE9;
 }
@@ -188,7 +188,7 @@ QWidget[custom-style="true"] QFrame#subAnnounceStrip {
     background: %MATERIAL_HOVER%;
     border: 1px solid %MATERIAL_BORDER%;
     border-left: 3px solid #237AE9;
-    border-radius: 6px;
+    border-radius: %RADIUS_CONTROL%px;
 }
 QWidget[custom-style="true"] QLabel#subAnnounceText {
     color: #F1F3F5;
@@ -220,7 +220,7 @@ QDialog#basicSettingsDialog[custom-style="true"] QComboBox QAbstractItemView {
     background: %MATERIAL_POPUP%;
     color: #F1F3F5;
     border: 1px solid %MATERIAL_HOVER%;
-    border-radius: 7px;
+    border-radius: %RADIUS_CONTROL%px;
     padding: 5px;
     selection-background-color: %MATERIAL_POPUP_SELECTION%;
     selection-color: #F1F3F5;
@@ -230,7 +230,7 @@ QWidget[custom-style="true"] QMenu::item {
     background: transparent;
     padding: 7px 28px 7px 10px;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: %RADIUS_ITEM%px;
 }
 QWidget[custom-style="true"] QMenu::item:selected,
 QWidget[custom-style="true"] QMenu#logToolsMenu::item:selected {
@@ -247,7 +247,7 @@ QWidget[custom-style="true"] QMenu#logToolsMenu::separator {
 QDialog#basicSettingsDialog[custom-style="true"] QComboBox QAbstractItemView::item {
     min-height: 28px;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: %RADIUS_ITEM%px;
 }
 /* Qt's menu-mode combo paints a native panel underneath the styled list. */
 QDialog#basicSettingsDialog[custom-style="true"] QComboBox QAbstractItemView::item:selected,

@@ -190,7 +190,7 @@ QString buildAutoSelectorGroup(BuildContext &ctx, const std::shared_ptr<Profile>
                                                .singToXrayPort = singToXrayPort,
                                                .xrayToSingPort = xrayToSingPort,
                                                .xrayFullConfigPort = xrayFullConfigPort,
-                                               .soleXrayInbound = bridges.xrayFullConfig,
+                                               .sideXrayInstance = bridges.xrayFullConfig,
                                                .tailDetour = req.upstreamTag,
                                                .tailResolvesViaDns = req.upstreamResolvesViaDns,
                                            });
@@ -210,7 +210,7 @@ QString buildAutoSelectorGroup(BuildContext &ctx, const std::shared_ptr<Profile>
         ctx.result->outboundNames.insert(tag, profileDisplayName(member));
         if (member->id == selector->pinnedID) pinnedTag = tag;
         // A direct result does not describe a member reached through the upstream.
-        if (!viaUpstream && member->latency != 0 && member->latency_at > 0) {
+        if (!viaUpstream && member->HasLatencyResult() && member->latency_at > 0) {
             if (const auto age = builtAt - member->latency_at;
                 age >= 0 && age <= AutoSelectorResultValiditySecs(*member)) {
                 warm.append(QJsonObject{
@@ -438,14 +438,21 @@ void buildOutboundsSection(BuildContext &ctx) {
     if (warpWrap) ctx.result->outboundNames.insert(tags::proxy, ExitName(activeExit()));
 
     int routeSuffix = 0;
-    for (const auto &routeGroup: ctx.prerequisites.routing.routeOutboundGroups) {
+    const auto &groups = ctx.prerequisites.routing.routeOutboundGroups;
+    auto ports = MkManyPorts(static_cast<int>(std::count_if(groups.cbegin(), groups.cend(), [](const auto &g) { return isXrayFullConfig(g.profile); })));
+    for (const auto &routeGroup: groups) {
+        const bool ownInstance = isXrayFullConfig(routeGroup.profile);
         auto out = buildOutboundChain(ctx, {
                                                .hopIDs = routeGroup.hopIDs,
                                                .prefix = tags::routeChainPrefix,
                                                .link = routeGroup.hopIDs.size() > 1,
                                                .startSuffix = routeSuffix,
+                                               .xrayFullConfigPort = ownInstance ? ports.takeFirst() : -1,
+                                               .sideXrayInstance = ownInstance,
                                            });
-        absorbWithXraySlot(ctx, out);
+        absorbChain(ctx, out);
+        if (!ctx.error.isEmpty()) return;
+        if (ownInstance) ctx.result->xrayFullConfigs << QJsonObject2QString(out.xrayFullConfig, false);
         const auto &tag = out.ingressTag;
         if (routeGroup.chainWrapper != nullptr && out.traffic) {
             out.traffic->profiles.append(routeGroup.chainWrapper);

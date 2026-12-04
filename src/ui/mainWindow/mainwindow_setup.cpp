@@ -509,6 +509,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
+    refresh_window_title();
 
     // MainPreview's exact production shell: the same title bar, block order,
     // dimensions and palette that generate docs/ui-preview/main-en.png.
@@ -1061,7 +1062,7 @@ QFrame#updateStatus QLabel#updateStatusTitle {
 }
 QFrame#updateStatus QLabel#updateStatusDetail { color: #747C86; background: transparent; }
 QFrame#updateStatus QPushButton {
-    border-radius: 5px; padding: 4px 10px; font-weight: 550;
+    border-radius: %RADIUS_ITEM%px; padding: 4px 10px; font-weight: 550;
 }
 QFrame#updateStatus QPushButton#updatePrimaryButton {
     color: #F1F3F5; background: #237AE9; border: 1px solid #237AE9;
@@ -1080,7 +1081,7 @@ QProgressBar#updateProgress {
 }
 QProgressBar#updateProgress::chunk { background: #237AE9; border-radius: 1px; }
 QFrame#commandBar QToolButton {
-    background: transparent; border: none; border-radius: 8px; font-weight: 550; padding: 7px 9px;
+    background: transparent; border: none; border-radius: %RADIUS_CONTROL%px; font-weight: 550; padding: 7px 9px;
 }
 QFrame#commandBar QToolButton:hover { background: #292D33; }
 QFrame#commandBar QToolButton::menu-indicator { image: none; width: 0px; }
@@ -1089,49 +1090,49 @@ QWidget#logTools { background: transparent; }
 /* The frame is the visible box. Its bottom margin is what lifts it onto the
    same baseline as the tabs; the widget grows by that margin on its own. */
 QFrame#serverSearchFrame {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 8px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px;
     margin-bottom: 5px;
 }
 QToolButton#groupAddButton {
-    background: #222529; border: 1px solid transparent; border-radius: 8px;
+    background: #222529; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px;
     margin-bottom: 5px;
 }
 QToolButton#groupAddButton:hover { background: #292D33; }
 QToolButton#groupOverflowButton, QToolButton#diagnosticsButton {
-    background: #222529; border: 1px solid transparent; border-radius: 8px; margin-bottom: 5px;
+    background: #222529; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px; margin-bottom: 5px;
 }
 QToolButton#groupOverflowButton:hover, QToolButton#diagnosticsButton:hover { background: #292D33; }
 QToolButton#groupOverflowButton:pressed, QToolButton#diagnosticsButton:pressed { background: #182530; border-color: #237AE9; }
 QToolButton#groupAddButton:pressed { background: #182530; border-color: #237AE9; }
 QPushButton#logToolButton {
-    background: #222529; border: 1px solid transparent; border-radius: 7px; padding: 6px 10px;
+    background: #222529; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px; padding: 6px 10px;
 }
 QPushButton#logToolButton:hover { background: #292D33; border-color: #4A4F57; }
 QLineEdit#serverSearch {
-    background: transparent; border: none; border-radius: 6px;
+    background: transparent; border: none; border-radius: %RADIUS_ITEM%px;
     padding: 6px 9px 6px 4px;
 }
 QLineEdit#serverSearch:focus { background: #1B222A; }
-QFrame#subAnnounceStrip { background: #193452; border: 1px solid #193452; border-radius: 8px; }
+QFrame#subAnnounceStrip { background: #193452; border: 1px solid #193452; border-radius: %RADIUS_CONTROL%px; }
 QLabel#subAnnounceText { color: #F1F3F5; background: transparent; font-size: 12px; }
-QToolButton#subAnnounceClose { background: transparent; border: none; border-radius: 4px; }
+QToolButton#subAnnounceClose { background: transparent; border: none; border-radius: %RADIUS_ITEM%px; }
 QToolButton#subAnnounceClose:hover { background: #263B55; }
-QFrame#logsStrip { background: #171B21; border: 1px solid #2F3136; border-radius: 10px; }
+QFrame#logsStrip { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px; }
 QFrame#logsStrip QToolButton#stripTab {
     background: transparent; border: none; color: #A4ABB4;
-    padding: 4px 11px; border-radius: 5px; font-weight: 500;
+    padding: 4px 11px; border-radius: %RADIUS_ITEM%px; font-weight: 500;
 }
 QFrame#logsStrip QToolButton#stripTab:hover { color: #F1F3F5; background: #222529; }
 QFrame#logsStrip QLabel#stripHint { color: #747C86; background: transparent; font-size: 11px; }
-QToolButton#selectionClear { background: transparent; border: 1px solid transparent; border-radius: 7px; }
+QToolButton#selectionClear { background: transparent; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px; }
 QToolButton#selectionClear:hover { background: #222529; border-color: #4A4F57; }
-QToolButton#statusCellButton { background: transparent; border: 1px solid transparent; border-radius: 7px; }
+QToolButton#statusCellButton { background: transparent; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px; }
 QToolButton#statusCellButton:hover { background: #222529; border-color: #4A4F57; }
-QToolButton#panelIconButton { background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 3px; }
+QToolButton#panelIconButton { background: transparent; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px; padding: 3px; }
 QToolButton#panelIconButton:hover { background: #222529; }
 QToolButton#panelIconButton:checked { background: #193452; }
 QToolButton#panelIconButton::menu-indicator { image: none; width: 0px; }
-QToolButton#connectionRowCloseButton { background: transparent; border: none; border-radius: 4px; padding: 2px; }
+QToolButton#connectionRowCloseButton { background: transparent; border: none; border-radius: %RADIUS_ITEM%px; padding: 2px; }
 QToolButton#connectionRowCloseButton:hover { background: #3A2227; }
 QTabWidget#groupsCard, QTabWidget#logsCard { background: transparent; }
 /* The corner widget ignores layout margins, so the breathing room between the
@@ -1140,7 +1141,7 @@ QTabWidget#groupsCard::pane { background: transparent; border: none; top: 7px; }
 QTabWidget#groupsCard::tab-bar { left: 6px; }
 QTabWidget#groupsCard QTabBar { background: transparent; qproperty-drawBase: 0; }
 QTabWidget#groupsCard QTabBar::tab {
-    background: #222529; border: 1px solid #3E454F; border-radius: 8px;
+    background: #222529; border: 1px solid #3E454F; border-radius: %RADIUS_CONTROL%px;
     padding: 6px 12px; margin: 1px 4px 5px 0;
     color: #A4ABB4; font-weight: 500;
 }
@@ -1154,7 +1155,7 @@ QTabWidget#groupsCard QTabBar QToolButton {
 /* Same pill as a group tab, square: the fixed height carries the bottom margin
    so the painted box comes out square and lines up with the tabs. */
 QToolButton#favoritesTabButton {
-    background: #222529; border: 1px solid #3E454F; border-radius: 8px;
+    background: #222529; border: 1px solid #3E454F; border-radius: %RADIUS_CONTROL%px;
     margin: 0 10px 19px 0;
 }
 QToolButton#favoritesTabButton:hover { background: #292D33; border-color: #4A4F57; }
@@ -1164,18 +1165,18 @@ QLabel#emptyStateTitle { color: #F1F3F5; font-size: 15px; font-weight: 600; back
 QLabel#emptyStateSub { color: #A4ABB4; font-size: 13px; background: transparent; }
 QPushButton#emptyStateAction {
     color: #F1F3F5; background: #222529; border: 1px solid #3E454F;
-    border-radius: 7px; padding: 7px 13px; font-weight: 550;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 13px; font-weight: 550;
 }
 QPushButton#emptyStateAction:hover { background: #292D33; border-color: #4A4F57; }
 QPushButton#emptyStateAction:pressed { background: #182530; border-color: #237AE9; }
 QWidget#statsPanelHost {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 10px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
 QTabWidget#logsCard::pane { background: transparent; border: none; top: 0px; }
 QTabWidget#logsCard::tab-bar { left: 5px; }
 QTabWidget#logsCard QTabBar { background: transparent; qproperty-drawBase: 0; }
 QTabWidget#logsCard QTabBar::tab {
-    background: transparent; border: 1px solid transparent; border-radius: 5px;
+    background: transparent; border: 1px solid transparent; border-radius: %RADIUS_ITEM%px;
     padding: 5px 12px; margin: 4px 2px 4px 0; color: #A4ABB4; font-weight: 500;
 }
 QTabWidget#logsCard QTabBar::tab:hover { color: #F1F3F5; background: #222529; }
@@ -1184,16 +1185,16 @@ QTabWidget#logsCard QTabBar QLabel#tabCountBadge {
     color: #747C86; background: transparent; border: none; font-weight: 550;
 }
 QMenu#logToolsMenu {
-    background: #22262C; border: 1px solid #3A414A; border-radius: 7px; padding: 6px;
+    background: #22262C; border: 1px solid #3A414A; border-radius: %RADIUS_CONTROL%px; padding: 6px;
 }
 /* The icon column is the leading area Qt reserves; padding-left is added on top
    of it, so 28px left the glyph against the border and the label adrift. */
-QMenu#logToolsMenu::item { padding: 7px 24px 7px 8px; border-radius: 4px; }
+QMenu#logToolsMenu::item { padding: 7px 24px 7px 8px; border-radius: %RADIUS_ITEM%px; }
 QMenu#logToolsMenu::item:selected { background: #2D333B; }
 QMenu#logToolsMenu::item:disabled { color: #747C86; }
 QMenu#logToolsMenu::separator { height: 1px; background: #3A414A; margin: 4px 7px; }
 QWidget[thronedCard="true"] {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 10px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
 QWidget[thronedPanelPage="true"] { background: transparent; border: none; }
 /* The group page paints the card; the table and its headers stay transparent so
@@ -1212,7 +1213,7 @@ QHeaderView { background: transparent; }
 QHeaderView[thronedTopEdge="true"]::section { border-top: 1px solid #2F3136; }
 QHeaderView QLineEdit {
     background: #20252B; color: #E7EAED; border: 1px solid #3A424C;
-    border-radius: 5px; padding: 3px 7px;
+    border-radius: %RADIUS_ITEM%px; padding: 3px 7px;
 }
 QHeaderView QLineEdit:hover { border-color: #525C68; }
 QHeaderView QLineEdit:focus { background: #222A33; border-color: #2F91FF; }
@@ -1231,7 +1232,7 @@ ProfilesTableVerticalHeader {
 QTableCornerButton::section {
     background: #171B21; border: none; border-top: 1px solid #2F3136;
     border-right: 1px solid #2F3136; border-bottom: 1px solid #2F3136;
-    border-top-left-radius: 10px;
+    border-top-left-radius: %RADIUS_PANEL%px;
 }
 QTableView::item, QTableWidget::item, QTreeView::item { border-bottom: 1px solid #2F3136; padding: 3px 7px; }
 QTableView::item:selected, QTableWidget::item:selected, QTreeView::item:selected {
@@ -1247,13 +1248,13 @@ QFrame#statusCard QLabel#statusValue {
     color: #F1F3F5; background: transparent; border: none; font-size: 13px;
 }
 QFrame#statusCard QFrame#routingStatusButton {
-    background: transparent; border: 1px solid transparent; border-radius: 7px;
+    background: transparent; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px;
 }
 QFrame#statusCard QFrame#routingStatusButton:hover { background: #222529; border-color: #2F3136; }
 QFrame#statusCard QLabel#routingStatus { color: #DDE2E7; background: transparent; border: none; font-size: 13px; }
 QFrame#selectionCard QLabel#selectionText { color: #F1F3F5; font-weight: 600; }
 QFrame#selectionCard QPushButton#selectionAction {
-    background: #222529; border: 1px solid transparent; border-radius: 7px; padding: 6px 10px;
+    background: #222529; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px; padding: 6px 10px;
 }
 QFrame#selectionCard QPushButton#selectionAction:hover { background: #292D33; border-color: #4A4F57; }
 QTextBrowser#selectionStatus {
@@ -1760,12 +1761,14 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
         const auto colors = themeManager()->Colors();
         const auto sheet = QStringLiteral(
                                "QFrame#speedHistoryCard, QFrame#udpHistoryCard {"
-                               " background: %1; border: 1px solid %2; border-radius: 7px; }"
+                               " background: %1; border: 1px solid %2; border-radius: %4px; }"
                                "QToolButton#udpCopyButton, QToolButton#udpTargetsButton {"
-                               " background: transparent; border: 1px solid %2; border-radius: 5px; padding: 4px; }"
+                               " background: transparent; border: 1px solid %2; border-radius: %5px; padding: 4px; }"
                                "QToolButton#udpCopyButton:hover, QToolButton#udpTargetsButton:hover { background: %3; }"
                                "QToolButton#udpTargetsButton::menu-indicator { image: none; width: 0; }")
-                               .arg(colors.window.name(), colors.border.name(), colors.surfaceHover.name());
+                               .arg(colors.window.name(), colors.border.name(), colors.surfaceHover.name())
+                               .arg(colors.radiusPanel)
+                               .arg(colors.radiusItem);
         speedCard->setStyleSheet(sheet);
         pingColumn->setStyleSheet(sheet);
         pingCopyButton->setIcon(MaterialIcon::icon(MaterialIcon::Glyph::Copy, colors.textMuted, 18));
@@ -1848,13 +1851,12 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
         if (group == nullptr || method == GroupSortMethod::Raw) return;
         GroupSortAction action{method, false};
         const bool sameColumn = profilesTableModel->columnOfSort(*group) == logicalIndex;
-        if (profilesTableModel->rowStyle() == ProfilesTableModel::RowStyle::Compact) {
-            if (logicalIndex == ProfilesTableModel::ColExitIP)
-                group->test_sort_by = Configs::testBy::ipOut;
-            else if (logicalIndex == ProfilesTableModel::ColSpeed &&
-                     group->test_sort_by != Configs::testBy::dlSpeed && group->test_sort_by != Configs::testBy::ulSpeed)
-                group->test_sort_by = Configs::testBy::dlSpeed;
-        }
+        const bool compact = profilesTableModel->rowStyle() == ProfilesTableModel::RowStyle::Compact;
+        const bool speedColumn = logicalIndex == (compact ? ProfilesTableModel::ColSpeed : ProfilesTableModel::ColcSpeed);
+        if (compact && logicalIndex == ProfilesTableModel::ColExitIP)
+            group->test_sort_by = Configs::testBy::ipOut;
+        else if (speedColumn && group->test_sort_by != Configs::testBy::dlSpeed && group->test_sort_by != Configs::testBy::ulSpeed)
+            group->test_sort_by = Configs::testBy::dlSpeed;
         if (sameColumn) action.descending = !group->sort.descending;
         sortCurrentGroup(action);
     });
@@ -1885,6 +1887,7 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
         auto execHeaderMenu = [&](QMenu &menu) -> QAction * {
             QAction *clearResults = nullptr;
             QAction *runTest = nullptr;
+            QAction *serviceCheck = nullptr;
             std::optional<Engine::TestKind> testKind;
             QString testLabel;
             switch (compactRows ? columnIndex : -1) {
@@ -1907,6 +1910,10 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
                 if (!menu.isEmpty()) menu.addSeparator();
                 runTest = menu.addAction(testLabel);
                 runTest->setEnabled(!tests()->isRunning() && !group->Profiles().isEmpty());
+                if (testKind == Engine::TestKind::Ip && group->show_services) {
+                    serviceCheck = menu.addAction(tr("Service check"));
+                    serviceCheck->setEnabled(runTest->isEnabled());
+                }
                 clearResults = menu.addAction(tr("Clear results"));
                 // Results still arriving from the test worker would immediately refill the column.
                 clearResults->setEnabled(!tests()->isRunning());
@@ -1916,12 +1923,15 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
             menu.addAction(ui->actionRefresh_Column_Widths);
             // UDP follows show_udp_column, and comfortable rows have their own Columns menu.
             std::array<QAction *, ProfilesTableModel::ColUDP> visibilityActions{};
+            QAction *reorderColumns = compactRows ? menu.addAction(tr("Reorder columns")) : nullptr;
             if (compactRows) {
                 menu.addSeparator();
                 auto *showLabel = menu.addAction(tr("Show:"));
                 showLabel->setEnabled(false);
             }
-            for (int column = 0; compactRows && column < ProfilesTableModel::ColUDP; ++column) {
+            for (int visual = 0; compactRows && visual < header->count(); ++visual) {
+                const int column = header->logicalIndex(visual);
+                if (column < 0 || column >= ProfilesTableModel::ColUDP) continue;
                 auto *action = menu.addAction(profilesTableModel->headerData(column, Qt::Horizontal).toString());
                 action->setCheckable(true);
                 action->setChecked(group->visible_columns & (1 << column));
@@ -1956,6 +1966,10 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
                 }
                 return nullptr;
             }
+            if (chosen == serviceCheck) {
+                ui->actionService_Check_Group->trigger();
+                return nullptr;
+            }
             if (chosen == clearResults) {
                 const auto profileIds = group->Profiles();
                 Engine::host()->clearTestResults(profileIds, testKind);
@@ -1963,6 +1977,10 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
                 if (testKind == Engine::TestKind::Ip && group->show_services) {
                     Engine::host()->clearTestResults(profileIds, Engine::TestKind::Service);
                 }
+                return nullptr;
+            }
+            if (chosen == reorderColumns) {
+                editProfileColumnOrder();
                 return nullptr;
             }
             if (chosen == restoreOrder) {
@@ -2182,6 +2200,14 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
     filterHeader->setLastFilterColumn(Configs::dataManager->settingsRepo->last_filter_column);
     connect(filterHeader, &ProfilesTableFilterHeader::lastFilterColumnChanged, this, [](int column) {
         Configs::dataManager->settingsRepo->last_filter_column = column;
+        Configs::dataManager->settingsRepo->Save();
+    });
+    connect(filterHeader, &ProfilesTableFilterHeader::columnOrderChanged, this, [this, filterHeader] {
+        // The saved order describes compact rows; comfortable rows only drop it while they show.
+        if (profilesTableModel->rowStyle() != ProfilesTableModel::RowStyle::Compact) return;
+        QStringList order;
+        for (const int column: filterHeader->columnOrder()) order << QString::number(column);
+        Configs::dataManager->settingsRepo->profile_column_order = order;
         Configs::dataManager->settingsRepo->Save();
     });
 

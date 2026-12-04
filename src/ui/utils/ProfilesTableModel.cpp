@@ -252,6 +252,9 @@ QVariant ProfilesTableModel::data(const QModelIndex &index, int role) const {
         if (index.column() == ColExitIP && !profile->service_checks.isEmpty() && showsServices(*profile)) {
             return ServiceCheckHtml::summaryLine(*profile);
         }
+        if (index.column() == ColLatency && profile->latency == Configs::kLatencyInconclusive) {
+            return tr("The network was down during the test, so it says nothing about this profile.");
+        }
         return {};
     }
     if (role == Qt::TextAlignmentRole) {
@@ -296,7 +299,7 @@ QVariant ProfilesTableModel::headerData(int section, Qt::Orientation orientation
             case ColcPing:
                 return marked(tr("Ping · UDP"));
             case ColcSpeed:
-                return tr("Speed");
+                return marked(tr("Speed"));
             case ColcTraffic:
                 return marked(tr("Traffic"));
             default:
@@ -522,7 +525,11 @@ int ProfilesTableModel::columnOfSort(GroupSortMethod::GroupSortMethod method) co
 }
 
 int ProfilesTableModel::columnOfSort(const Configs::Group &group) const {
-    if (m_rowStyle == RowStyle::Comfortable || group.sort.method != GroupSortMethod::ByTestResult) return columnOfSort(group.sort.method);
+    if (group.sort.method != GroupSortMethod::ByTestResult) return columnOfSort(group.sort.method);
+    if (m_rowStyle == RowStyle::Comfortable) {
+        const bool bySpeed = group.test_sort_by == Configs::testBy::dlSpeed || group.test_sort_by == Configs::testBy::ulSpeed;
+        return bySpeed ? ColcSpeed : columnOfSort(group.sort.method);
+    }
     switch (group.test_sort_by) {
         case Configs::testBy::latency:
             return ColLatency;
@@ -543,6 +550,8 @@ GroupSortMethod::GroupSortMethod ProfilesTableModel::sortOfColumn(int column) co
                 return GroupSortMethod::ByName;
             case ColcPing:
                 return GroupSortMethod::ByLatency;
+            case ColcSpeed:
+                return GroupSortMethod::ByTestResult;
             case ColcTraffic:
                 return GroupSortMethod::ByTraffic;
             default:

@@ -8,6 +8,8 @@
 
 #include <functional>
 
+#include "include/ui/setting/route/RuleOmnibox.h"
+
 class QAbstractButton;
 class QComboBox;
 class QLabel;
@@ -50,6 +52,7 @@ signals:
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 
 private:
     [[nodiscard]] QString viaLabelFor(int action) const;
@@ -65,9 +68,12 @@ private:
     // Asks for a profile and adds its bucket; the new action, or -1 when cancelled.
     int createViaBucket();
     void rebuild();
-    void bulkEdit();
     void addApplicationRules();
-    void addRule(const QString &section);
+    void pickRuleSets();
+    // Adds to the selected action what is not in it yet, and says under the field what happened.
+    void addRules(const QStringList &rules);
+    // Rules matching the text in every action, the selected one first and exact matches ahead of partial ones.
+    [[nodiscard]] QList<RuleOmnibox::Found> findRules(const QString &needle) const;
     void removeRule(const QString &rule);
     void updateActionButtons();
     void updateTotalCount();
@@ -82,6 +88,11 @@ private:
     QLabel *description_ = nullptr;
     QLabel *totalLabel_ = nullptr;
     QVBoxLayout *cardsLayout_ = nullptr;
+    RuleOmnibox *omnibox_ = nullptr;
+    // What the search field holds, when it is long enough to narrow the cards.
+    QString filter_;
+    // Rules set while hidden, as the Quick lists tab does on every keystroke, are laid out once on show.
+    bool rebuildPending_ = false;
     QWidget *quickOptionsCard_ = nullptr;
     QAbstractButton *localProxyToggle_ = nullptr;
     bool localProxyTrafficEnabled_ = false;

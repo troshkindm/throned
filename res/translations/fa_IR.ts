@@ -5337,6 +5337,68 @@ Error: %1</source>
         <source>The sing-box API is disabled. Set a listen port in Settings &gt; Integration Settings &gt; Core APIs.</source>
         <translation>API sing-box غیرفعال است. یک پورت شنود در «تنظیمات &gt; تنظیمات یکپارچه‌سازی &gt; API هسته» تعیین کنید.</translation>
     </message>
+    <message>
+        <source>Restore default order</source>
+        <translation>بازیابی ترتیب پیش‌فرض</translation>
+    </message>
+    <message>
+        <source>Reorder columns</source>
+        <translation>تغییر ترتیب ستون‌ها</translation>
+    </message>
+    <message>
+        <source>Drag the columns into the order you want.</source>
+        <translation>ستون‌ها را به ترتیب دلخواه بکشید و رها کنید.</translation>
+    </message>
+    <message>
+        <source>Bypass WARP</source>
+        <translation>دور زدن WARP</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>نامشخص</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n profile(s) could not be tested because the network was unavailable.</source>
+        <translation>
+            <numerusform>%n نمایه به دلیل در دسترس نبودن شبکه تست نشد.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add to favourites</source>
+        <translation>افزودن به علاقه‌مندی‌ها</translation>
+    </message>
+    <message>
+        <source>Remove from favourites</source>
+        <translation>حذف از علاقه‌مندی‌ها</translation>
+    </message>
+    <message>
+        <source>No favourites yet</source>
+        <translation>هنوز چیزی در علاقه‌مندی‌ها نیست</translation>
+    </message>
+    <message>
+        <source>Right-click a server and add it to favourites to keep it here, from any group.</source>
+        <translation>روی یک سرور راست‌کلیک کنید و آن را به علاقه‌مندی‌ها اضافه کنید تا از هر گروهی که باشد، اینجا بماند.</translation>
+    </message>
+    <message>
+        <source>Back to the group</source>
+        <translation>بازگشت به گروه</translation>
+    </message>
+    <message>
+        <source>Show favourites</source>
+        <translation>نمایش علاقه‌مندی‌ها</translation>
+    </message>
+    <message>
+        <source>Favourites button</source>
+        <translation>دکمهٔ علاقه‌مندی‌ها</translation>
+    </message>
+    <message>
+        <source>Nothing matches “%1”</source>
+        <translation>هیچ موردی با «%1» مطابقت ندارد</translation>
+    </message>
+    <message>
+        <source>Clear the search to see the list again.</source>
+        <translation>برای دیدن دوبارهٔ فهرست، جستجو را پاک کنید.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6822,6 +6884,14 @@ Throne در پس‌زمینه دوباره تلاش می‌کند و راه‌ا
         <source>The core returned an invalid QUIC signature.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>SOCKS profiles that use the network gateway have no fixed server to scan</source>
+        <translation>نمایه‌های SOCKS که از درگاه شبکه استفاده می‌کنند سرور ثابتی برای اسکن ندارند</translation>
+    </message>
+    <message>
+        <source>SOCKS profiles that use the network gateway have no fixed server address to replace</source>
+        <translation>نمایه‌های SOCKS که از درگاه شبکه استفاده می‌کنند نشانی سرور ثابتی برای جایگزینی ندارند</translation>
+    </message>
 </context>
 <context>
     <name>DialogEditGroup</name>
@@ -6964,6 +7034,18 @@ Throne در پس‌زمینه دوباره تلاش می‌کند و راه‌ا
     <message>
         <source>Missing profile (#%1)</source>
         <translation>نمایهٔ ناموجود (#%1)</translation>
+    </message>
+    <message>
+        <source>Global (%1)</source>
+        <translation>سراسری (%1)</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation>سراسری</translation>
+    </message>
+    <message>
+        <source>Routing profile this group&apos;s profiles use. Global: the Routing menu&apos;s choice.</source>
+        <translation>نمایه مسیریابی که نمایه‌های این گروه از آن استفاده می‌کنند. «سراسری»: گزینهٔ انتخاب‌شده در منوی مسیریابی.</translation>
     </message>
 </context>
 <context>
@@ -8531,6 +8613,18 @@ https://matsuridayo.github.io/n-configuration/#vpn-tun</translation>
         <source>4</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Connect to the current network&apos;s gateway instead of the server address</source>
+        <translation>اتصال به درگاه شبکهٔ کنونی به‌جای نشانی سرور</translation>
+    </message>
+    <message>
+        <source>Use network gateway</source>
+        <translation>استفاده از درگاه شبکه</translation>
+    </message>
+    <message>
+        <source>Network gateway</source>
+        <translation>درگاه شبکه</translation>
+    </message>
 </context>
 <context>
     <name>EditTailScale</name>
@@ -9020,6 +9114,10 @@ https://matsuridayo.github.io/n-configuration/#vpn-tun</translation>
         <source>Traffic</source>
         <translation type="unfinished">ترافیک</translation>
     </message>
+    <message>
+        <source>The network was down during the test, so it says nothing about this profile.</source>
+        <translation>هنگام تست شبکه قطع بود، پس نتیجه چیزی درباره این نمایه نمی‌گوید.</translation>
+    </message>
 </context>
 <context>
     <name>ProxyItem</name>
@@ -9069,10 +9167,6 @@ https://matsuridayo.github.io/n-configuration/#vpn-tun</translation>
         <translation>خاموش: در نمایه می‌ماند اما در پیکربندی نمی‌آید.</translation>
     </message>
     <message>
-        <source>No entries. An empty list is left out of the config.</source>
-        <translation>موردی نیست. فهرست خالی در پیکربندی نمی‌آید.</translation>
-    </message>
-    <message>
         <source>example.com, 10.0.0.0/8, app.exe or ruleset:name</source>
         <translation>example.com، 10.0.0.0/8، app.exe یا ruleset:name</translation>
     </message>
@@ -9087,6 +9181,30 @@ https://matsuridayo.github.io/n-configuration/#vpn-tun</translation>
     <message>
         <source>The %1 list also has rows at %2.</source>
         <translation>فهرست «%1» ردیف‌های دیگری هم دارد: %2.</translation>
+    </message>
+    <message>
+        <source>Edit as text</source>
+        <translation>ویرایش به‌صورت متن</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>انجام شد</translation>
+    </message>
+    <message>
+        <source>One entry per line</source>
+        <translation>هر خط یک مورد</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>کپی</translation>
+    </message>
+    <message>
+        <source>Copy all</source>
+        <translation>کپی همه</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>حذف</translation>
     </message>
 </context>
 <context>
@@ -9152,8 +9270,8 @@ https://matsuridayo.github.io/n-configuration/#vpn-tun</translation>
         <translation>%1 خطا</translation>
     </message>
     <message>
-        <source>Only differs from Proxy while an exit is on (Routing Settings &gt; Exit): these sites skip it and leave through the selected profile.</source>
-        <translation>فقط وقتی یک خروجی روشن است با «پروکسی» فرق دارد (تنظیمات مسیریابی &gt; خروجی): این سایت‌ها آن را دور می‌زنند و از طریق نمایهٔ انتخاب‌شده خارج می‌شوند.</translation>
+        <source>Like Proxy, but skips WARP while it is on.</source>
+        <translation>مانند «پروکسی»، اما وقتی WARP روشن است آن را دور می‌زند.</translation>
     </message>
 </context>
 <context>
@@ -9414,6 +9532,10 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>%1: &quot;%2&quot;: %3</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick lists</source>
+        <translation>فهرست‌های سریع</translation>
     </message>
 </context>
 <context>
@@ -10418,6 +10540,10 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Checked %1 ago</source>
         <translation>%1 پیش بررسی شد</translation>
     </message>
+    <message>
+        <source>Unknown</source>
+        <translation>نامشخص</translation>
+    </message>
 </context>
 <context>
     <name>DialogVpnAuth</name>
@@ -10543,6 +10669,26 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>Search again</source>
         <translation>جستجوی دوباره</translation>
+    </message>
+    <message>
+        <source>Nodes, e.g. FRA or !DME</source>
+        <translation>گره‌ها، مثلاً FRA یا !DME</translation>
+    </message>
+    <message>
+        <source>Endpoints outside the filter turn gray and the search goes on.</source>
+        <translation>نقاط پایانی بیرون از فیلتر خاکستری می‌شوند و جستجو ادامه می‌یابد.</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>گره</translation>
+    </message>
+    <message>
+        <source>Every endpoint found is outside the node filter</source>
+        <translation>همهٔ نقاط پایانی پیداشده بیرون از فیلتر گره‌ها هستند</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>فیلتر</translation>
     </message>
 </context>
 <context>
@@ -12036,19 +12182,19 @@ Remove that endpoint from this routing profile as well?</source>
     <name>SubscriptionInfoCard</name>
     <message>
         <source>Portal</source>
-        <translation type="unfinished" />
+        <translation>پورتال</translation>
     </message>
     <message>
         <source>Support</source>
-        <translation type="unfinished" />
+        <translation>پشتیبانی</translation>
     </message>
     <message>
         <source>Expired</source>
-        <translation type="unfinished" />
+        <translation>منقضی شده</translation>
     </message>
     <message>
         <source>%1m left</source>
-        <translation type="unfinished" />
+        <translation>%1 دقیقه مانده</translation>
     </message>
     <message>
         <source>%1h left</source>
@@ -12064,7 +12210,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Auto-update: every %1</source>
-        <translation type="unfinished" />
+        <translation>به‌روزرسانی خودکار: هر %1</translation>
     </message>
     <message>
         <source>Provider: %1</source>
@@ -12076,45 +12222,53 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Expires: %1</source>
-        <translation type="unfinished" />
+        <translation>انقضا: %1</translation>
     </message>
     <message>
         <source>Interval provided by the server</source>
-        <translation type="unfinished" />
+        <translation>بازهٔ تعیین‌شده از سوی سرور</translation>
     </message>
     <message>
         <source>Interval set for this group</source>
-        <translation type="unfinished" />
+        <translation>بازهٔ تنظیم‌شده برای این گروه</translation>
     </message>
     <message>
         <source>Global interval from Settings</source>
-        <translation type="unfinished" />
+        <translation>بازهٔ سراسری از تنظیمات</translation>
     </message>
     <message numerus="yes">
         <source>Server suggests every %n hour(s)</source>
-        <translation type="unfinished">
-            <numerusform />
+        <translation>
+            <numerusform>سرور هر %n ساعت را پیشنهاد می‌کند</numerusform>
         </translation>
     </message>
     <message>
         <source>Every %1</source>
-        <translation type="unfinished" />
+        <translation>هر %1</translation>
     </message>
     <message>
         <source>Website / Portal: %1</source>
-        <translation type="unfinished" />
+        <translation>وب‌سایت / پورتال: %1</translation>
     </message>
     <message>
         <source>Technical Support: %1</source>
-        <translation type="unfinished" />
+        <translation>پشتیبانی فنی: %1</translation>
     </message>
     <message>
         <source>%1h %2m left</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 ساعت و %2 دقیقه مانده</translation>
     </message>
     <message>
         <source>%1d %2h left</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 روز و %2 ساعت مانده</translation>
+    </message>
+    <message>
+        <source>Traffic</source>
+        <translation>ترافیک</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <translation>وب‌سایت</translation>
     </message>
 </context>
 <context>
@@ -13039,10 +13193,6 @@ Close without saving?</source>
         <translation>مستقیم</translation>
     </message>
     <message>
-        <source>Proxy without exit</source>
-        <translation>پروکسی بدون خروجی</translation>
-    </message>
-    <message>
         <source>Block</source>
         <translation>مسدود کردن</translation>
     </message>
@@ -13257,6 +13407,10 @@ Close without saving?</source>
     <message>
         <source>This rule has no conditions, so it would catch all traffic. Add a condition, or turn the rule off.</source>
         <translation>این قانون هیچ شرطی ندارد، پس همهٔ ترافیک را می‌گیرد. یک شرط اضافه کنید یا قانون را خاموش کنید.</translation>
+    </message>
+    <message>
+        <source>Bypass WARP</source>
+        <translation>دور زدن WARP</translation>
     </message>
 </context>
 <context>
@@ -15572,6 +15726,18 @@ Close without saving?</source>
         <source>The core reports this path as %1 and compares it letter for letter, case included, so this never matches.</source>
         <translation>هسته این مسیر را به‌صورت %1 گزارش می‌کند و آن را حرف‌به‌حرف و با حساسیت به بزرگی و کوچکی حروف مقایسه می‌کند، پس این مقدار هرگز منطبق نمی‌شود.</translation>
     </message>
+    <message>
+        <source>An Xray full config used in a routing rule cannot have a group front or landing proxy.</source>
+        <translation>پیکربندی کامل Xray در یک قانون مسیریابی نمی‌تواند پروکسی ورودی یا خروجی گروه داشته باشد.</translation>
+    </message>
+    <message>
+        <source>Autoselector profiles cannot be used as route rule outbound. They are inherently too heavy to be used as auxiliary outbounds.</source>
+        <translation>پروفایل‌های انتخابگر خودکار را نمی‌توان به‌عنوان خروجی قانون مسیریابی استفاده کرد. این پروفایل‌ها ذاتاً سنگین‌تر از آن هستند که به‌عنوان خروجی کمکی استفاده شوند.</translation>
+    </message>
+    <message>
+        <source>Unknown rule-set. Use a built-in name such as geosite-google, or an http(s) URL of a .srs or .json rule-set file.</source>
+        <translation>مجموعه قوانین ناشناخته است. از یک نام داخلی مانند geosite-google یا نشانی http(s) یک فایل مجموعه قوانین .srs یا .json استفاده کنید.</translation>
+    </message>
 </context>
 <context>
     <name>XrayMuxSettingsWidget</name>
@@ -16482,6 +16648,10 @@ Close without saving?</source>
             <numerusform>در حال کاوش %n ریزالور سیستم یا نمایه</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Nothing confirmed yet; searching again with longer timeouts</source>
+        <translation>هنوز چیزی تأیید نشده؛ جستجوی دوباره با زمان انتظار بیشتر</translation>
+    </message>
 </context>
 <context>
     <name>ScannerUi</name>
@@ -16685,6 +16855,10 @@ Close without saving?</source>
         <source>[Kill switch] On: only traffic through Throne can leave this device.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Throned was updated: grant the core administrator rights again to turn the kill switch back on.</source>
+        <translation>Throned به‌روزرسانی شد: برای روشن شدن دوباره‌ی کیل سوییچ، دسترسی مدیر را دوباره به هسته بدهید.</translation>
+    </message>
 </context>
 <context>
     <name>RouteProfileSimpleEditor</name>
@@ -16735,6 +16909,64 @@ Close without saving?</source>
     <message>
         <source>New profile group…</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All traffic of these programs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Already in this list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Catalog…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Destination addresses, ranges and GeoIP lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Domains, with their subdomains or exact.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IP addresses</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Maintained lists of whole services.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing in this list matches &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pick one or more rule sets. Each is matched as a whole.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ready-made sets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n rule(s) added.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -16850,6 +17082,40 @@ Close without saving?</source>
     <message>
         <source>This rule&apos;s profile no longer exists. Pick another one to see the JSON.</source>
         <translation>نمایهٔ این قانون دیگر وجود ندارد. برای دیدن JSON نمایهٔ دیگری انتخاب کنید.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>انجام شد</translation>
+    </message>
+    <message>
+        <source>%1 applies, Esc reverts</source>
+        <translation>%1 اعمال می‌کند، Esc برمی‌گرداند</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>%n مورد دیگر</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show all values</source>
+        <translation>نمایش همه مقادیر</translation>
+    </message>
+    <message>
+        <source>Edit as text</source>
+        <translation>ویرایش به‌صورت متن</translation>
+    </message>
+    <message>
+        <source>Type or paste values</source>
+        <translation>مقادیر را بنویسید یا جای‌گذاری کنید</translation>
+    </message>
+    <message>
+        <source>Copy &quot;%1&quot;</source>
+        <translation>کپی «%1»</translation>
+    </message>
+    <message>
+        <source>Copy all values</source>
+        <translation>کپی همه مقادیر</translation>
     </message>
 </context>
 <context>
@@ -17963,6 +18229,300 @@ Close without saving?</source>
     <message>
         <source>More warnings for the other selected programs.</source>
         <translation>برای دیگر برنامه‌های انتخاب‌شده هم هشدارهای بیشتری وجود دارد.</translation>
+    </message>
+</context>
+<context>
+    <name>RouteQuickTextPage</name>
+    <message>
+        <source>Always goes through the proxy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bypasses the proxy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Is rejected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One rule per line. A leading dot also matches subdomains, # starts a comment, Ctrl+Space suggests rule sets. Right-click a line to move it to another list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skips the WARP outbound.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WARP bypass</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) will not be saved (%1): start them with a prefix such as domain:, ip: or processName:.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RuleOmnibox</name>
+    <message>
+        <source>%1 and all its subdomains</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, in &quot;%2&quot;. Enter shows it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, installed here. All of its traffic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, running now. All of its traffic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: a maintained list, matched as a whole and kept up to date.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A regular expression over the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A whole list can be pasted here too: every line lands in its own card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Address %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Addresses of &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All traffic of every program with this name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Application %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Broad: it catches any address that contains this text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every site with &quot;%1&quot; in its address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exact</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find or add: a site, an app, an IP address, or paste a whole list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In your other lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not recognised. Try a site (example.com), an app (Example.exe) or an address (198.51.100.0/24).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only this copy of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Programs on this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ready-made set &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shared by %1. All of their traffic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sites matching %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This destination address or range.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This exact address; subdomains are left alone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Usually what you want: www, m and every other part of the site.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>addresses: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>apps: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not recognised: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>sets: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>sites: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %n rule(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RuleListEditor</name>
+    <message>
+        <source># One rule per line, for example:
+example.com
+.example.org
+geosite-example
+198.51.100.0/24
+Example.exe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Any domain that contains this text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Domains that match this regular expression.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every address in this GeoIP list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every entry of this rule set.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GeoIP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a rule, so it will not be saved. Start the line with a prefix: domain:, suffix:, keyword:, regex:, ruleset:, ip:, processName: or processPath:.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only this exact domain. Start it with a dot to include subdomains.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This destination address or range.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This domain and every subdomain.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Traffic of every process with this name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Traffic of this executable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>domain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>keyword</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>regex</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>rule set</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>suffix</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

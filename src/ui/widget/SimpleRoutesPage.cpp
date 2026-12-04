@@ -426,9 +426,9 @@ namespace {
 const QString kRoutesStyle = QStringLiteral(R"(
 QLabel#simpleRoutesTitle { font-size: 16px; font-weight: 600; color: #F1F3F5; background: transparent; }
 QLabel#simpleRoutesProfile { color: #A4ABB4; font-size: 12px; background: transparent; }
-QToolButton#simpleRoutesHeaderButton, QToolButton#simpleRoutesBack { border: none; border-radius: 8px; background: transparent; }
+QToolButton#simpleRoutesHeaderButton, QToolButton#simpleRoutesBack { border: none; border-radius: %RADIUS_CONTROL%px; background: transparent; }
 QToolButton#simpleRoutesHeaderButton:hover, QToolButton#simpleRoutesBack:hover { background: #292D33; }
-QLineEdit#simpleRoutesSearch { background: #171B21; border: 1px solid #2F3136; border-radius: 10px; padding: 6px 10px; color: #F1F3F5; }
+QLineEdit#simpleRoutesSearch { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; padding: 6px 10px; color: #F1F3F5; }
 QLineEdit#simpleRoutesSearch:focus { border-color: #237AE9; }
 QScrollArea#simpleRoutesScroll, QWidget#simpleRoutesContent { background: transparent; border: none; }
 QScrollArea#simpleRoutesScroll QScrollBar:vertical { width: 6px; background: transparent; margin: 0; }
@@ -436,14 +436,14 @@ QScrollArea#simpleRoutesScroll QScrollBar::handle:vertical { background: #3A424D
 QScrollArea#simpleRoutesScroll QScrollBar::handle:vertical:hover { background: #4B5663; }
 QScrollArea#simpleRoutesScroll QScrollBar::add-line:vertical, QScrollArea#simpleRoutesScroll QScrollBar::sub-line:vertical { height: 0; }
 QScrollArea#simpleRoutesScroll QScrollBar::add-page:vertical, QScrollArea#simpleRoutesScroll QScrollBar::sub-page:vertical { background: transparent; }
-QFrame#simpleRouteCard { background: #222529; border: none; border-radius: 12px; }
+QFrame#simpleRouteCard { background: #222529; border: none; border-radius: %RADIUS_PANEL%px; }
 QLabel#simpleRouteGroup, QLabel#simpleRouteCaption { color: #747C86; font-size: 11px; font-weight: 600; background: transparent; }
-QFrame#simpleRouteTargets { background: #171B21; border: none; border-radius: 10px; }
-QFrame#simpleRouteChip { background: #171B21; border: none; border-radius: 8px; }
+QFrame#simpleRouteTargets { background: #171B21; border: none; border-radius: %RADIUS_CONTROL%px; }
+QFrame#simpleRouteChip { background: #171B21; border: none; border-radius: %RADIUS_CONTROL%px; }
 QLabel#simpleRouteChipText { color: #A4ABB4; font-size: 12px; background: transparent; }
 QToolButton#simpleRouteChipRemove { border: none; background: transparent; color: #747C86; padding: 0 3px; }
 QToolButton#simpleRouteChipRemove:hover { color: #F1F3F5; }
-QLineEdit#simpleRouteAdd { background: transparent; border: 1px dashed #3E454F; border-radius: 7px; padding: 5px 8px; color: #F1F3F5; font-size: 12px; }
+QLineEdit#simpleRouteAdd { background: transparent; border: 1px dashed #3E454F; border-radius: %RADIUS_CONTROL%px; padding: 5px 8px; color: #F1F3F5; font-size: 12px; }
 QLineEdit#simpleRouteAdd:focus { border: 1px solid #237AE9; }
 QPushButton#simpleRouteLink { border: none; background: transparent; color: #A4ABB4; padding: 0; font-size: 12px; }
 QPushButton#simpleRouteLink:hover { color: #F1F3F5; }
@@ -455,12 +455,12 @@ QLabel#simpleRouteDownload[failed="true"] { color: #D9A441; }
 QProgressBar#simpleRouteDownloadBar { border: none; border-radius: 1px; background: #2F3136; }
 QProgressBar#simpleRouteDownloadBar::chunk { border-radius: 1px; background: #237AE9; }
 QLabel#simpleRouteBannerText { color: #F1F3F5; background: transparent; }
-QPushButton#simpleRouteBannerButton { border: none; border-radius: 7px; background: #D9A441; color: #1B1E23; font-weight: 600; padding: 5px 10px; }
-QToolButton#simpleRoutePill { border: none; border-radius: 6px; padding: 2px 8px; font-weight: 600; font-size: 12px; }
+QPushButton#simpleRouteBannerButton { border: none; border-radius: %RADIUS_CONTROL%px; background: #D9A441; color: #1B1E23; font-weight: 600; padding: 5px 10px; }
+QToolButton#simpleRoutePill { border: none; border-radius: %RADIUS_ITEM%px; padding: 2px 8px; font-weight: 600; font-size: 12px; }
 QToolButton#simpleRoutePill[route="vpn"] { background: #182530; color: #237AE9; }
 QToolButton#simpleRoutePill[route="direct"] { background: #292D33; color: #A4ABB4; }
 QToolButton#simpleRoutePill::menu-indicator { image: none; width: 0; }
-QPushButton#simpleRouteApply { border: none; border-radius: 10px; background: #237AE9; color: white; font-weight: 600; padding: 9px; }
+QPushButton#simpleRouteApply { border: none; border-radius: %RADIUS_CONTROL%px; background: #237AE9; color: white; font-weight: 600; padding: 9px; }
 QPushButton#simpleRouteApply:disabled { background: transparent; border: 1px solid #2F3136; color: #747C86; }
 QFrame#simpleRoutesFooter { background: transparent; border: none; border-top: 1px solid #2F3136; }
 )");

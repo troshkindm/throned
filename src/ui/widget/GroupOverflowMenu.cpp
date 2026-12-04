@@ -42,18 +42,18 @@ GroupOverflowMenu::GroupOverflowMenu(std::function<void(int)> chooseGroup, QWidg
     m_search->setStyleSheet({});
     m_card->setObjectName(QStringLiteral("groupOverflowCard"));
     themeManager()->RegisterStyle(this, QStringLiteral(R"(
-QFrame#groupOverflowCard { background: #171B21; border: 1px solid #2F3136; border-radius: 10px; }
+QFrame#groupOverflowCard { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px; }
 QLineEdit#traySearch {
     color: #F1F3F5; background: #22272E; border: 1px solid #2F3136;
-    border-radius: 7px; padding: 6px 9px;
+    border-radius: %RADIUS_CONTROL%px; padding: 6px 9px;
 }
 QLineEdit#traySearch:focus { border-color: #237AE9; }
-QPushButton { color: #DDE2E7; background: #222529; border: 1px solid #2F3136; border-radius: 7px; }
+QPushButton { color: #DDE2E7; background: #222529; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px; }
 QPushButton:hover { background: #292E35; border-color: #4A535E; }
 QListWidget#groupOverflowList {
     color: #DDE2E7; background: transparent; border: none; outline: none;
 }
-QListWidget#groupOverflowList::item { padding: 6px 8px; border-radius: 6px; }
+QListWidget#groupOverflowList::item { padding: 6px 8px; border-radius: %RADIUS_ITEM%px; }
 QListWidget#groupOverflowList::item:hover { background: #22272E; }
 QListWidget#groupOverflowList::item:selected { color: #F1F3F5; background: #182530; }
 QListWidget#groupOverflowList QScrollBar:vertical {

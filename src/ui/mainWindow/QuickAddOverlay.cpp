@@ -326,33 +326,33 @@ QuickAddOverlay::QuickAddOverlay(QWidget *parent, Callbacks callbacks)
     const QString styleTemplate = QStringLiteral(R"(
 QWidget#quickAddOverlay { background: rgba(4, 5, 8, 174); color: #F1F3F5; }
 QFrame#quickAddCard {
-    background: #1B1E23; border: 1px solid #4A4F57; border-radius: 13px;
+    background: #1B1E23; border: 1px solid #4A4F57; border-radius: %RADIUS_PANEL%px;
 }
 QWidget#quickAddHeading, QWidget#quickAddBody, QWidget#quickAddField,
 QWidget#quickAddManualStack, QWidget#quickAddManualStack > QWidget {
     background: transparent; border: none;
 }
-QLabel#quickAddHeadingIcon { background: #182530; border: none; border-radius: 8px; }
+QLabel#quickAddHeadingIcon { background: #182530; border: none; border-radius: %RADIUS_CONTROL%px; }
 QLabel#quickAddTitle { color: #F1F3F5; font-size: 16px; font-weight: 600; background: transparent; }
 QLabel#quickAddSubtitle { color: #747C86; font-size: 12px; background: transparent; }
 QToolButton#quickAddCloseButton {
-    background: transparent; border: 1px solid transparent; border-radius: 7px;
+    background: transparent; border: 1px solid transparent; border-radius: %RADIUS_CONTROL%px;
     padding: 5px;
 }
 QToolButton#quickAddCloseButton:hover { background: #292D33; border-color: #3E454F; }
 QToolButton#quickAddCloseButton:pressed { background: #182530; border-color: #237AE9; }
 QLineEdit#quickAddLinkInput {
     min-height: 34px; color: #F1F3F5; background: #171B21;
-    border: 1px solid #4A4F57; border-radius: 9px; padding: 9px 10px 9px 14px;
+    border: 1px solid #4A4F57; border-radius: %RADIUS_CONTROL%px; padding: 9px 10px 9px 14px;
     font-size: 15px;
 }
 QLineEdit#quickAddLinkInput:focus { border: 2px solid #237AE9; padding: 8px 9px 8px 13px; }
-QFrame#quickAddDetected { background: #182530; border: none; border-radius: 8px; }
+QFrame#quickAddDetected { background: #182530; border: none; border-radius: %RADIUS_CONTROL%px; }
 QLabel#quickAddDetectedTitle { color: #F1F3F5; font-weight: 600; background: transparent; }
 QLabel#quickAddDetectedMeta { color: #A4ABB4; font-size: 12px; background: transparent; }
 QLabel#quickAddDetectedKind {
     color: #A4ABB4; background: transparent; border: 1px solid #237AE9;
-    border-radius: 5px; padding: 3px 7px; font-size: 11px;
+    border-radius: %RADIUS_ITEM%px; padding: 3px 7px; font-size: 11px;
 }
 QLabel#quickAddValidation { color: #C42B35; font-size: 12px; background: transparent; }
 QFrame#quickAddManualTabs { background: transparent; border: none; border-bottom: 1px solid #2F3136; }
@@ -365,7 +365,7 @@ QToolButton#quickAddManualTab:checked { color: #F1F3F5; border-bottom-color: #23
 QLabel#quickAddFieldLabel { color: #A4ABB4; font-size: 12px; background: transparent; }
 QLineEdit#quickAddInput, QComboBox#quickAddInput {
     min-height: 27px; color: #F1F3F5; background: #171B21;
-    border: 1px solid #4A4F57; border-radius: 8px; padding: 7px 10px;
+    border: 1px solid #4A4F57; border-radius: %RADIUS_CONTROL%px; padding: 7px 10px;
 }
 QLineEdit#quickAddInput:focus, QComboBox#quickAddInput:focus { border-color: #237AE9; }
 QLineEdit#quickAddInput:disabled { color: #747C86; background: #222529; border-color: #2F3136; }
@@ -379,13 +379,13 @@ QLabel#quickAddNote { color: #747C86; font-size: 12px; background: transparent; 
 QFrame#quickAddFooter { background: transparent; border: none; border-top: 1px solid #2F3136; }
 QPushButton#quickAddManualButton {
     color: #A4ABB4; background: transparent; border: 1px solid transparent;
-    border-radius: 7px; padding: 8px 9px;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 9px;
 }
 QPushButton#quickAddManualButton:hover { color: #F1F3F5; background: #222529; }
 QLabel#quickAddEnterHint { color: #747C86; font-size: 11px; background: transparent; }
 QPushButton#quickAddPrimaryButton {
     color: #F1F3F5; background: #237AE9; border: 1px solid #237AE9;
-    border-radius: 7px; padding: 8px 15px; font-weight: 600;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 15px; font-weight: 600;
 }
 QPushButton#quickAddPrimaryButton:hover { background: #3B8BF0; border-color: #3B8BF0; }
 QPushButton#quickAddPrimaryButton:disabled {

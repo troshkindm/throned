@@ -1,5 +1,7 @@
 #include "include/ui/widget/ActionButton.h"
 
+#include "include/ui/setting/ThemeManager.hpp"
+
 #include <QPainter>
 #include <QTextLayout>
 #include <QTimer>
@@ -57,16 +59,19 @@ void ActionButton::ensureLayout(const QFont &font) {
 void ActionButton::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
+    const auto theme = themeManager()->Colors();
     const QRectF bounds = rect().adjusted(.5, .5, -.5, -.5);
-    painter.setPen(isChecked() ? tone_ : QColor("#2F3136"));
-    painter.setBrush(isChecked() ? QColor("#193452") : QColor("#222529"));
-    if (dropHighlight_) {
+    // A tile with no outline: the chosen one is told apart by a wash of its own tone.
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor("#222529"));
+    painter.drawRoundedRect(rect(), theme.radiusControl, theme.radiusControl);
+    if (isChecked() || dropHighlight_) {
         QColor wash = tone_;
-        wash.setAlpha(46);
-        painter.setPen(QPen(tone_, 1.5, Qt::DashLine));
+        wash.setAlpha(dropHighlight_ ? 46 : 58);
+        if (dropHighlight_) painter.setPen(QPen(tone_, 1.5, Qt::DashLine));
         painter.setBrush(wash);
+        painter.drawRoundedRect(dropHighlight_ ? bounds : QRectF(rect()), theme.radiusControl, theme.radiusControl);
     }
-    painter.drawRoundedRect(bounds, 6, 6);
 
     const auto icon = MaterialIcon::pixmap(glyph_, tone_, 18);
     painter.drawPixmap(13, (height() - 18) / 2, icon);
@@ -103,7 +108,7 @@ void ActionButton::paintEvent(QPaintEvent *) {
     const QRectF pill(width() - pillWidth - 12, (height() - 24) / 2.0, pillWidth, 24);
     painter.setPen(Qt::NoPen);
     painter.setBrush(isChecked() ? tone_ : QColor("#2B3037"));
-    painter.drawRoundedRect(pill, 5, 5);
+    painter.drawRoundedRect(pill, theme.radiusPill, theme.radiusPill);
     painter.setPen(QColor("#F7F9FA"));
     painter.drawText(pill, Qt::AlignCenter, count);
 }

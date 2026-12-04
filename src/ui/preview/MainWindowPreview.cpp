@@ -116,14 +116,29 @@ void RunMainWindow(const QString &prefix) {
         group->info = QStringLiteral("upload=8589934592; download=25769803776; total=107374182400; expire=%1")
                           .arg(QDateTime::currentSecsSinceEpoch() + 23 * 86400);
         group->sub_last_update = 1788037200;
-        group->provider.announce = arguments.contains(QStringLiteral("-ui-preview-long-announce"))
-                                       ? QStringLiteral(
-                                             // Both wrap hazards at once: a long URL Qt can break, and a run it cannot.
-                                             "Scheduled maintenance on every DE and FR node until 3 September 06:00 UTC, see "
-                                             "https://status.example/incidents/2026-09-02-maintenance ref "
-                                             "a7f3c19e4b82d05f6617ac93be24d8710fe5b3629a4c8d17")
-                                       : QStringLiteral(
-                                             "Maintenance on the DE nodes until 3 September, use the NL exits meanwhile.");
+        group->provider.announce = arguments.contains(QStringLiteral("-ui-preview-wall-announce"))
+                                       // A provider that sends its whole notice board: more than the card can show at once.
+                                       ? QStringList{QStringLiteral("Tariff \"Demo Plus\": 100 GB a month, 5 devices."),
+                                                     QStringLiteral("Support: https://support.example/throned"),
+                                                     QString(),
+                                                     QStringLiteral("Node DE-1 is under maintenance until 3 September, use another exit meanwhile."),
+                                                     QStringLiteral("Rules: no torrents on the free nodes."),
+                                                     QStringLiteral("New exits this month: NL-4, FI-2, JP-1."),
+                                                     QStringLiteral("If a node is slow, switch the protocol in the group settings."),
+                                                     QStringLiteral("Payments are accepted until the 28th of every month."),
+                                                     QStringLiteral("The mobile app got its own subscription link, ask support for it."),
+                                                     QStringLiteral("Speed tests against the NL nodes are limited to three a day."),
+                                                     QStringLiteral("Old links stop working on 1 October."),
+                                                     QStringLiteral("Last line of the notice.")}
+                                             .join(QLatin1Char('\n'))
+                                       : arguments.contains(QStringLiteral("-ui-preview-long-announce"))
+                                             ? QStringLiteral(
+                                                   // Both wrap hazards at once: a long URL Qt can break, and a run it cannot.
+                                                   "Scheduled maintenance on every DE and FR node until 3 September 06:00 UTC, see "
+                                                   "https://status.example/incidents/2026-09-02-maintenance ref "
+                                                   "a7f3c19e4b82d05f6617ac93be24d8710fe5b3629a4c8d17")
+                                             : QStringLiteral(
+                                                   "Maintenance on the DE nodes until 3 September, use the NL exits meanwhile.");
         group->provider.supportUrl = QStringLiteral("https://support.example/throned");
         group->provider.webPageUrl = QStringLiteral("https://subscription.example");
         group->provider.updateIntervalMinutes = 360;
@@ -1019,6 +1034,19 @@ void RunMainWindow(const QString &prefix) {
                 }
                 popover->grab().save(prefix + QStringLiteral("-subscription.png"), "PNG");
                 SavePopupComposite(window, popover, prefix + QStringLiteral("-subscription-in-place.png"));
+                // A notice of any length is all there, shown or scrolled to: a squeezed label loses its last lines for good.
+                if (auto *notice = popover->findChild<QLabel *>(QStringLiteral("subPopoverAnnounceText"));
+                    notice != nullptr && notice->isVisible() && notice->height() < notice->heightForWidth(notice->width())) {
+                    qWarning() << "The provider notice is cut off in the subscription popover";
+                    qApp->exit(2);
+                    return;
+                }
+                if (auto *scroll = popover->findChild<QScrollArea *>(QStringLiteral("subPopoverAnnounceScroll"));
+                    scroll != nullptr && scroll->verticalScrollBar()->maximum() > 0) {
+                    scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+                    popover->grab().save(prefix + QStringLiteral("-subscription-end.png"), "PNG");
+                    scroll->verticalScrollBar()->setValue(0);
+                }
                 // The mute toggle is icon-only, so its off state is worth a render of its own.
                 auto *mute = popover->findChild<QToolButton *>(QStringLiteral("subPopoverMute"));
                 if (mute == nullptr) {

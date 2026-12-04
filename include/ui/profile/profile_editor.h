@@ -44,6 +44,12 @@ public:
     // Constraints the editor's live input places on the outer dialog.
     virtual bool locksServerAddress() { return false; }
 
+    // Non-empty: shown greyed in place of the address, which the profile then doesn't dial; the outer Port stays editable.
+    virtual QString lockedAddressText() { return {}; }
+
+    // Placed under Port in the dialog's Common box; the editor still owns and deletes it.
+    virtual QWidget *commonRowWidget() { return nullptr; }
+
     virtual bool blocksMultiplex() { return false; }
 
     virtual bool usesQuic() { return false; }

@@ -1129,7 +1129,7 @@ QDialog#basicSettingsDialog QWidget#settingsLegacyPage,
 QDialog#basicSettingsDialog QScrollArea#settingsScroll > QWidget > QWidget { background: #1B1E23; }
 QDialog#basicSettingsDialog QFrame#settingsSidebar,
 QDialog#basicSettingsDialog QFrame#settingsSection {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px;
 }
 QDialog#basicSettingsDialog QLabel#settingsSidebarTitle,
 QDialog#basicSettingsDialog QLabel#settingsSectionTitle,
@@ -1144,7 +1144,7 @@ QDialog#basicSettingsDialog QFrame#settingsField { border: none; border-top: 1px
    ones need their own or they render as bare text with a floating arrow. */
 QDialog#basicSettingsDialog QComboBox {
     color: #F1F3F5; background: #222529; border: 1px solid #3E454F;
-    border-radius: 6px; padding: 5px 26px 5px 9px;
+    border-radius: %RADIUS_CONTROL%px; padding: 5px 26px 5px 9px;
 }
 QDialog#basicSettingsDialog QComboBox:hover { background: #292D33; border-color: #4A4F57; }
 QDialog#basicSettingsDialog QComboBox:focus, QDialog#basicSettingsDialog QComboBox:on { border-color: #237AE9; }
@@ -1163,7 +1163,7 @@ QDialog#basicSettingsDialog QComboBox QAbstractItemView {
    arrow on the dialog background. Scoped to :editable so the plain ones are untouched. */
 QDialog#basicSettingsDialog QComboBox:editable {
     color: #F1F3F5; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 4px 8px;
+    border-radius: %RADIUS_CONTROL%px; padding: 4px 8px;
 }
 QDialog#basicSettingsDialog QComboBox:editable:focus { border-color: #237AE9; }
 QDialog#basicSettingsDialog QComboBox:editable QLineEdit {
@@ -1173,7 +1173,7 @@ QDialog#basicSettingsDialog QComboBox:editable QLineEdit {
 QDialog#basicSettingsDialog QComboBox:editable::drop-down { border: none; width: 22px; }
 QDialog#basicSettingsDialog QPushButton#settingsNav {
     color: #DDE2E7; background: transparent; border: 1px solid transparent;
-    border-radius: 8px; padding: 9px 11px; text-align: left;
+    border-radius: %RADIUS_CONTROL%px; padding: 9px 11px; text-align: left;
 }
 QDialog#basicSettingsDialog QPushButton#settingsNav:hover:!checked { background: #222529; }
 QDialog#basicSettingsDialog QPushButton#settingsNav:checked {
@@ -1181,24 +1181,24 @@ QDialog#basicSettingsDialog QPushButton#settingsNav:checked {
 }
 QDialog#basicSettingsDialog QPushButton#settingsPrimaryButton {
     color: white; background: #237AE9; border: 1px solid #3B8BF0;
-    border-radius: 6px; padding: 8px 18px; font-weight: 700;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 18px; font-weight: 700;
 }
 QDialog#basicSettingsDialog QPushButton#settingsSecondaryButton {
     color: #F1F3F5; background: #222529; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 8px 14px;
+    border-radius: %RADIUS_CONTROL%px; padding: 8px 14px;
 }
 QDialog#basicSettingsDialog QScrollArea#settingsScroll { background: transparent; border: none; }
 QDialog#basicSettingsDialog QStackedWidget#settingsStack { background: transparent; }
 QDialog#basicSettingsDialog QWidget#settingsPage QTextEdit,
 QDialog#basicSettingsDialog QWidget#settingsPage QPlainTextEdit {
     color: #F1F3F5; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 7px 9px; selection-background-color: #237AE9;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 9px; selection-background-color: #237AE9;
 }
 QDialog#basicSettingsDialog QWidget#settingsPage QTextEdit:focus,
 QDialog#basicSettingsDialog QWidget#settingsPage QPlainTextEdit:focus { border-color: #237AE9; }
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QGroupBox {
     color: #F1F3F5; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 7px; margin-top: 12px; padding: 12px 10px 10px 10px;
+    border-radius: %RADIUS_PANEL%px; margin-top: 12px; padding: 12px 10px 10px 10px;
 }
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QGroupBox::title {
     color: #DDE2E7; subcontrol-origin: margin; subcontrol-position: top left;
@@ -1213,7 +1213,7 @@ QDialog#basicSettingsDialog QWidget#settingsLegacyPage QPlainTextEdit,
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QListWidget,
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QTableView {
     color: #F1F3F5; background: #171B21; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 6px 9px; selection-background-color: #237AE9;
+    border-radius: %RADIUS_CONTROL%px; padding: 6px 9px; selection-background-color: #237AE9;
 }
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QLineEdit:focus,
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QComboBox:focus,
@@ -1234,7 +1234,7 @@ QDialog#basicSettingsDialog QWidget#settingsLegacyPage QCheckBox::indicator:chec
 }
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QPushButton {
     color: #F1F3F5; background: #222529; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 7px 11px;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 11px;
 }
 QDialog#basicSettingsDialog QWidget#settingsLegacyPage QPushButton:hover {
     background: #292E35; border-color: #4A535E;

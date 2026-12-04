@@ -115,7 +115,7 @@ bool serverFieldsEditable(const QString &type, ProfileEditor *editor) {
 // What an endpoint source makes the profile dial instead of its own address.
 Configs::EndpointResolution endpointOverride(const std::shared_ptr<Configs::Profile> &ent, bool editable) {
     if (!editable || !Configs::EndpointOverrideBlocker(ent).isEmpty()) return {};
-    return Configs::ResolveEndpointSource(Configs::EffectiveEndpointSource(*ent));
+    return Configs::ResolveEndpointSource(ent->endpoint);
 }
 
 QWidget *effectiveFocusWidget(QWidget *widget) {
@@ -189,7 +189,7 @@ DialogEditProfile::DialogEditProfile(const QString &_type, int profileOrGroupId,
             if (type == "openvpn" && (address.startsWith('[') || address.endsWith(']'))) return Configs::Checks::OpenVPNRemoteHost(address);
             return Validation::Host(address, empty);
         })
-        .when([this] { return serverFieldsEditable(type, innerEditor); });
+        .when([this] { return serverFieldsEditable(type, innerEditor) && innerEditor->lockedAddressText().isEmpty(); });
     form->bind(ui->port, [this](const QString &text) {
             if (innerEditor->serverPortOptional() && (text.isEmpty() || Validation::ToInt(text) == 0)) return QString();
             return Validation::Port(text);
@@ -343,11 +343,15 @@ void DialogEditProfile::mountEditor(QWidget *widget, ProfileEditor *editor) {
     innerWidget = widget;
     innerEditor = editor;
 
+    auto *commonRow = editor->commonRowWidget();
+    if (commonRow != nullptr) ui->gridLayout_2->addWidget(commonRow, 4, 1);
+
     const auto innerTabOrder = collectTabOrder(this, widget);
-    if (!innerTabOrder.isEmpty() && innerTabOrderIndex >= 0 && innerTabOrderIndex <= outerTabOrder.size()) {
+    if ((!innerTabOrder.isEmpty() || commonRow != nullptr) && innerTabOrderIndex >= 0 && innerTabOrderIndex <= outerTabOrder.size()) {
         auto tabOrder = outerTabOrder.mid(0, innerTabOrderIndex);
         tabOrder.append(innerTabOrder);
         tabOrder.append(outerTabOrder.mid(innerTabOrderIndex));
+        if (commonRow != nullptr) tabOrder.insert(tabOrder.indexOf(ui->port) + 1, commonRow);
         rebuildTabOrder(tabOrder);
     }
 
@@ -381,19 +385,27 @@ void DialogEditProfile::updateControls() {
 void DialogEditProfile::updateCommonRows() {
     const bool server = hasServerAddress(type);
     const bool locked = innerEditor->locksServerAddress();
-    for (QWidget *w: std::initializer_list<QWidget *>{ui->address_l, ui->address, ui->port_l, ui->port}) {
+    const QString lockedText = innerEditor->lockedAddressText();
+    const bool addressLocked = locked || !lockedText.isEmpty();
+    for (QWidget *w: std::initializer_list<QWidget *>{ui->address_l, ui->address}) {
+        w->setVisible(server);
+        w->setEnabled(!addressLocked);
+    }
+    for (QWidget *w: std::initializer_list<QWidget *>{ui->port_l, ui->port}) {
         w->setVisible(server);
         w->setEnabled(!locked);
     }
-    const auto endpoint = endpointOverride(ent, server && !locked && !pendingOwnEndpoint);
+    const auto endpoint = endpointOverride(ent, server && !addressLocked && !pendingOwnEndpoint);
     const bool overridden = !endpoint.address.isEmpty();
     // An IP list entry with a port replaces the profile's port too.
     const bool portOverridden = overridden && endpoint.port > 0;
-    ui->address->setVisible(server && !overridden);
+    // The stand-in only hides the address field, so the stored address comes back when the editor unlocks it.
+    const bool standIn = server && !lockedText.isEmpty();
+    ui->address->setVisible(server && !overridden && !standIn);
     ui->port_l->setVisible(server && !portOverridden);
     ui->port->setVisible(server && !portOverridden);
-    addressEffective->setVisible(overridden);
-    addressEffective->setText(endpoint.DisplayTarget());
+    addressEffective->setVisible(overridden || standIn);
+    addressEffective->setText(standIn ? lockedText : endpoint.DisplayTarget());
     QString own = ui->address->text().trimmed();
     if (const int ownPort = ui->port->text().trimmed().toInt(); portOverridden && !own.isEmpty() && ownPort > 0) {
         own = DisplayAddress(own, ownPort);

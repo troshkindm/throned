@@ -4,7 +4,9 @@
 
 #include <QAbstractButton>
 #include <QBoxLayout>
+#include <QClipboard>
 #include <QFontMetrics>
+#include <QGuiApplication>
 #include <QHelpEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -326,6 +328,11 @@ bool ValueChip::event(QEvent* event) {
         }
         return true;
     }
+    // Copy must reach keyPressEvent even when a Ctrl+C shortcut is set further up.
+    if (event->type() == QEvent::ShortcutOverride && static_cast<QKeyEvent*>(event)->matches(QKeySequence::Copy)) {
+        event->accept();
+        return true;
+    }
     return QWidget::event(event);
 }
 
@@ -347,7 +354,7 @@ void ValueChip::paintEvent(QPaintEvent*) {
     if (hasFocus()) border = tokens.accent;
     painter.setPen(QPen(border, 1));
     painter.setBrush(fill);
-    painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), tokens.radiusItem, tokens.radiusItem);
 
     const QFontMetrics metrics(font());
     int x = chip.padding;
@@ -417,6 +424,11 @@ void ValueChip::mouseDoubleClickEvent(QMouseEvent* event) {
 }
 
 void ValueChip::keyPressEvent(QKeyEvent* event) {
+    if (event->matches(QKeySequence::Copy)) {
+        QGuiApplication::clipboard()->setText(value);
+        event->accept();
+        return;
+    }
     switch (event->key()) {
         case Qt::Key_Delete:
         case Qt::Key_Backspace:
@@ -708,7 +720,7 @@ void TreeLeaf::paintEvent(QPaintEvent*) {
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setPen(QPen(Mix(tokens.text, tokens.surface, 0.14), 1));
     painter.setBrush(Mix(tokens.text, tokens.surface, 0.02));
-    painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), tokens.radiusItem, tokens.radiusItem);
     painter.setFont(treeLabelFont(font()));
     painter.setPen(tokens.textMuted);
     painter.drawText(labelRect(), QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter), label);

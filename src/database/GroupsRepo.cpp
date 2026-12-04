@@ -38,7 +38,6 @@ void GroupsRepo::createTables() const {
                 provider_json TEXT NOT NULL DEFAULT '',
                 sub_options_json TEXT NOT NULL DEFAULT '{}',
                 sub_metadata_json TEXT NOT NULL DEFAULT '{}',
-                endpoint_json TEXT NOT NULL DEFAULT '{}',
                 sort_method INTEGER NOT NULL DEFAULT 0,
                 sort_descending INTEGER NOT NULL DEFAULT 0,
                 route_id INTEGER NOT NULL DEFAULT -1,
@@ -60,8 +59,6 @@ void GroupsRepo::createTables() const {
         db.exec("ALTER TABLE groups ADD COLUMN sub_options_json TEXT NOT NULL DEFAULT '{}'");
     if (!groupsColumnExists("sub_metadata_json"))
         db.exec("ALTER TABLE groups ADD COLUMN sub_metadata_json TEXT NOT NULL DEFAULT '{}'");
-    if (!groupsColumnExists("endpoint_json"))
-        db.exec("ALTER TABLE groups ADD COLUMN endpoint_json TEXT NOT NULL DEFAULT '{}'");
     if (!groupsColumnExists("sort_method"))
         db.exec("ALTER TABLE groups ADD COLUMN sort_method INTEGER NOT NULL DEFAULT 0");
     if (!groupsColumnExists("sort_descending"))
@@ -175,7 +172,6 @@ QJsonObject GroupsRepo::groupToJson(const Group* group) const {
     json["sub_metadata"] = group->sub_info.toJson();
     json["sub_last_update"] = static_cast<qint64>(group->sub_last_update);
     json["sub_options"] = group->sub_options.ToJson();
-    json["endpoint"] = group->endpoint.ToJson();
     json["front_proxy_id"] = group->front_proxy_id;
     json["landing_proxy_id"] = group->landing_proxy_id;
     json["route_id"] = group->route_id;
@@ -212,7 +208,6 @@ std::shared_ptr<Group> GroupsRepo::groupFromJson(const QJsonObject& json) const 
     if (!group->sub_info.valid && !group->info.isEmpty()) group->sub_info = ParseSubUserInfo(group->info);
     group->sub_last_update = json["sub_last_update"].toVariant().toLongLong();
     group->sub_options = SubscriptionOptions::FromJson(json["sub_options"].toObject());
-    group->endpoint = EndpointSource::FromJson(json["endpoint"].toObject());
     group->front_proxy_id = json["front_proxy_id"].toInt();
     group->landing_proxy_id = json["landing_proxy_id"].toInt();
     group->route_id = json["route_id"].toInt(-1);
@@ -253,7 +248,6 @@ void GroupsRepo::saveToDatabase(const Group* group, int id) const {
         QJsonDocument(providerToJson(group->provider)).toJson(QJsonDocument::Compact));
     QString subOptionsJson = QString::fromUtf8(QJsonDocument(group->sub_options.ToJson()).toJson(QJsonDocument::Compact));
     QString subMetadataJson = QString::fromUtf8(QJsonDocument(group->sub_info.toJson()).toJson(QJsonDocument::Compact));
-    QString endpointJson = QString::fromUtf8(QJsonDocument(group->endpoint.ToJson()).toJson(QJsonDocument::Compact));
     const auto customOrderJson = QJsonDocument(QListInt2QJsonArray(group->custom_order)).toJson(QJsonDocument::Compact);
     QString pinnedJson = QString::fromUtf8(QJsonDocument(QListInt2QJsonArray(group->pinned)).toJson(QJsonDocument::Compact));
 
@@ -262,9 +256,9 @@ void GroupsRepo::saveToDatabase(const Group* group, int id) const {
             (id, archive, skip_auto_update, auto_clear_unavailable, name, url, info, sub_last_update,
              front_proxy_id, landing_proxy_id,
              column_width_json, profiles_json, scroll_last_profile, test_sort_by, traffic_sort_by,
-             type_sort_by, provider_json, sub_options_json, sub_metadata_json, endpoint_json, sort_method, sort_descending,
+             type_sort_by, provider_json, sub_options_json, sub_metadata_json, sort_method, sort_descending,
              route_id, import_sub_route, pinned_json, show_services, visible_columns, custom_order_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 archive = excluded.archive, skip_auto_update = excluded.skip_auto_update,
                 auto_clear_unavailable = excluded.auto_clear_unavailable, name = excluded.name,
@@ -275,7 +269,7 @@ void GroupsRepo::saveToDatabase(const Group* group, int id) const {
                 traffic_sort_by = excluded.traffic_sort_by,
                 type_sort_by = excluded.type_sort_by, provider_json = excluded.provider_json,
                 sub_options_json = excluded.sub_options_json,
-                sub_metadata_json = excluded.sub_metadata_json, endpoint_json = excluded.endpoint_json,
+                sub_metadata_json = excluded.sub_metadata_json,
                 sort_method = excluded.sort_method, sort_descending = excluded.sort_descending,
                 route_id = excluded.route_id, import_sub_route = excluded.import_sub_route,
                 pinned_json = excluded.pinned_json, show_services = excluded.show_services,
@@ -301,7 +295,6 @@ void GroupsRepo::saveToDatabase(const Group* group, int id) const {
             providerJson.toStdString(),
             subOptionsJson.toStdString(),
             subMetadataJson.toStdString(),
-            endpointJson.toStdString(),
             static_cast<int>(group->sort.method),
             group->sort.descending ? 1 : 0,
             group->route_id,
@@ -317,7 +310,7 @@ std::shared_ptr<Group> GroupsRepo::loadFromDatabase(int id) const {
             SELECT id, archive, skip_auto_update, auto_clear_unavailable, name, url, info, sub_last_update,
                    front_proxy_id, landing_proxy_id,
                    column_width_json, profiles_json, scroll_last_profile, test_sort_by, traffic_sort_by,
-                   type_sort_by, provider_json, sub_options_json, sub_metadata_json, endpoint_json, sort_method, sort_descending,
+                   type_sort_by, provider_json, sub_options_json, sub_metadata_json, sort_method, sort_descending,
                    route_id, import_sub_route, pinned_json, show_services, visible_columns, custom_order_json
             FROM groups WHERE id = ?
         )",
@@ -370,21 +363,17 @@ std::shared_ptr<Group> GroupsRepo::loadFromDatabase(int id) const {
         subMetaDoc.isObject()) {
         json["sub_metadata"] = subMetaDoc.object();
     }
-    if (const auto endpointDoc = QJsonDocument::fromJson(QByteArray(query->getColumn(19).getText()));
-        endpointDoc.isObject()) {
-        json["endpoint"] = endpointDoc.object();
-    }
-    json["sort_method"] = query->getColumn(20).getInt();
-    json["sort_descending"] = query->getColumn(21).getInt() != 0;
-    json["route_id"] = query->getColumn(22).getInt();
-    json["import_sub_route"] = query->getColumn(23).getInt() != 0;
-    if (const auto pinnedDoc = QJsonDocument::fromJson(QByteArray(query->getColumn(24).getText()));
+    json["sort_method"] = query->getColumn(19).getInt();
+    json["sort_descending"] = query->getColumn(20).getInt() != 0;
+    json["route_id"] = query->getColumn(21).getInt();
+    json["import_sub_route"] = query->getColumn(22).getInt() != 0;
+    if (const auto pinnedDoc = QJsonDocument::fromJson(QByteArray(query->getColumn(23).getText()));
         pinnedDoc.isArray()) {
         json["pinned"] = pinnedDoc.array();
     }
-    json["show_services"] = query->getColumn(25).getInt() != 0;
-    json["visible_columns"] = query->getColumn(26).getInt();
-    if (const auto customOrderDoc = QJsonDocument::fromJson(QByteArray(query->getColumn(27).getText()));
+    json["show_services"] = query->getColumn(24).getInt() != 0;
+    json["visible_columns"] = query->getColumn(25).getInt();
+    if (const auto customOrderDoc = QJsonDocument::fromJson(QByteArray(query->getColumn(26).getText()));
         customOrderDoc.isArray()) {
         json["custom_order"] = customOrderDoc.array();
     }

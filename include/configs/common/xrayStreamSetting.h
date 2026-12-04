@@ -23,6 +23,10 @@ bool StripXrayFinalmaskKeyLog(QJsonObject& finalmask, const QString& at, Validat
 
 bool XrayFinalmaskHasXdns(const QJsonObject& finalmask);
 
+class Profile;
+// Outbounds of a VLESS, custom Xray or Xray full-config profile that carry an xdns mask, XHTTP download legs included.
+int XrayXdnsOutboundCount(const Profile& profile);
+
 // Go's strings.ToLower, for comparing against ASCII names: Qt lowercases U+0130 to two characters, Go to 'i'.
 QString XrayLower(const QString& text);
 
@@ -40,6 +44,9 @@ XrayLegProtection XrayDownloadLegProtection(const QList<QJsonObject>& leg, QStri
 
 // Routes every leg of an Xray outbound through the outbound tagged tag, the XHTTP download leg included.
 void SetXrayDialerProxy(QJsonObject& outbound, const QString& tag);
+
+// The tags of the outbounds an Xray outbound dials through, its XHTTP download leg included.
+QStringList XrayDialerProxyTags(const QJsonObject& outbound);
 
 // Binds the XHTTP download leg of an Xray outbound to iface unless it names an interface of its own.
 void BindXrayDownloadLeg(QJsonObject& outbound, const QString& iface);

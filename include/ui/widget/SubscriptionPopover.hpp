@@ -8,6 +8,7 @@
 
 class QLabel;
 class QPushButton;
+class QScrollArea;
 class QToolButton;
 
 namespace Configs {
@@ -61,6 +62,8 @@ private:
     QPushButton *m_support = nullptr;
     QPushButton *m_website = nullptr;
     QFrame *m_announceBox = nullptr;
+    // Scrolls a notice too long for the card, which would otherwise be cut off with the rest out of reach.
+    QScrollArea *m_announceScroll = nullptr;
     QLabel *m_announce = nullptr;
     QFrame *m_meterSpent = nullptr;
     QFrame *m_meterRest = nullptr;

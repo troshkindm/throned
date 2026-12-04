@@ -1,3 +1,4 @@
+#include "include/database/GroupsRepo.h"
 #include "include/database/ProfilesRepo.h"
 #include "include/database/entities/AppRoutes.h"
 #include "include/database/entities/RouteProfile.h"
@@ -12,6 +13,7 @@
 // Link seam: nothing here renders a rule that points at a profile.
 namespace Configs {
 std::shared_ptr<Profile> ProfilesRepo::GetProfile(int) const { return nullptr; }
+std::shared_ptr<Group> GroupsRepo::GetGroup(int) const { return nullptr; }
 } // namespace Configs
 // The missing-outbound path logs; nothing here reaches it.
 void MW_show_log(const QString &) {}

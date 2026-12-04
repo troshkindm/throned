@@ -6,6 +6,7 @@
 #include <QUrl>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMap>
 #include <QStringList>
 #include <optional>
 
@@ -70,6 +71,9 @@ inline QString simpleActionToString(simpleAction action) {
 // line cannot be placed. Accepts the typed prefixes, their sing-box
 // spellings, and bare values whose kind is unambiguous.
 QString NormalizeRuleLine(const QString& line);
+
+// Typed line prefixes, lower case, to the kind NormalizeRuleLine writes for them.
+const QMap<QString, QString>& ruleLineAliases();
 
 // A canonical "kind:value" line split into its two halves, both trimmed, or an empty kind when there is no usable separator.
 std::pair<QString, QString> SplitRuleLine(const QString& line);

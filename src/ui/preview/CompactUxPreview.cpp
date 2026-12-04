@@ -164,7 +164,8 @@ void VerifyCompactUx(MainWindow *window, const QString &prefix) {
                              model.setRowStyle(ProfilesTableModel::RowStyle::Comfortable);
                              if (!require(model.columnOfSort(GroupSortMethod::ByName) == ProfilesTableModel::ColcServer &&
                                               model.sortOfColumn(ProfilesTableModel::ColcTraffic) == GroupSortMethod::ByTraffic &&
-                                              model.sortOfColumn(ProfilesTableModel::ColcPing) == GroupSortMethod::ByLatency,
+                                              model.sortOfColumn(ProfilesTableModel::ColcPing) == GroupSortMethod::ByLatency &&
+                                              model.sortOfColumn(ProfilesTableModel::ColcSpeed) == GroupSortMethod::ByTestResult,
                                           "persistent upstream sorting must match the fork's comfortable columns")) return;
                              model.setRowStyle(ProfilesTableModel::RowStyle::Compact);
                              if (!require(model.columnOfSort(GroupSortMethod::ByName) == ProfilesTableModel::ColName,

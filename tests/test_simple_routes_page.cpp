@@ -1,6 +1,7 @@
 #include "include/ui/widget/SimpleRoutesPage.h"
 #include "include/ui/setting/ThemeManager.hpp"
 #include "include/ui/utils/ProfileRowDelegate.h"
+#include "include/database/GroupsRepo.h"
 #include "include/database/ProfilesRepo.h"
 #include "include/database/entities/RouteProfile.h"
 
@@ -22,6 +23,7 @@ void ThemeManager::RegisterStyle(QWidget *widget, const QString &style) const { 
 QColor ProfileRowDelegate::latencyColor(int, const ThronedThemeColors &) { return Qt::gray; }
 namespace Configs {
 std::shared_ptr<Profile> ProfilesRepo::GetProfile(int) const { return nullptr; }
+std::shared_ptr<Group> GroupsRepo::GetGroup(int) const { return nullptr; }
 } // namespace Configs
 // The missing-outbound path logs; nothing here reaches it.
 void MW_show_log(const QString &) {}

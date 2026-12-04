@@ -18,3 +18,9 @@ colours and still reach for gradients, images and fonts the palette cannot expre
 
 Token names are the fields of `ThronedThemeColors` in
 `include/ui/setting/ThronedPalette.hpp`.
+
+Corners are tokens too. `"radius": {"panel": 12, "control": 8, "item": 6, "pill": 9}`
+in `skin.json` sets the four radii, and a stylesheet names them as
+`%RADIUS_PANEL%px`, `%RADIUS_CONTROL%px`, `%RADIUS_ITEM%px` and `%RADIUS_PILL%px`.
+Qt squares a corner whose radius is more than half the widget, so keep `pill` at
+half the shortest tag or below.

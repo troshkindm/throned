@@ -25,8 +25,6 @@
 
 namespace {
 
-constexpr qreal kControlRadius = 7.0;
-constexpr qreal kItemRadius = 5.0;
 constexpr int kControlHeight = 30;
 constexpr int kMenuPadding = 5;
 constexpr int kMenuItemHPadding = 10;
@@ -72,7 +70,7 @@ void drawInputFrame(QPainter *painter, const QStyleOption *option, const Throned
     const bool focus = enabled(option) && option->state.testFlag(QStyle::State_HasFocus);
     const QColor border = focus ? c.accent : hovered(option) ? c.borderStrong
                                                              : c.border;
-    roundedPanel(painter, option->rect, kControlRadius, enabled(option) ? fill : mix(fill, c.window, 0.6), border);
+    roundedPanel(painter, option->rect, c.radiusControl, enabled(option) ? fill : mix(fill, c.window, 0.6), border);
 }
 
 void drawCheckMark(QPainter *painter, const QRectF &box, const QColor &color) {
@@ -313,9 +311,9 @@ void ThronedStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *o
                 fill = flat ? faded(c.surfaceHover, hover) : mix(c.surfaceRaised, c.surfaceHover, hover);
                 border = flat ? faded(c.borderStrong, hover) : mix(c.border, c.borderStrong, hover);
             }
-            roundedPanel(painter, option->rect, kControlRadius, fill, border);
+            roundedPanel(painter, option->rect, c.radiusControl, fill, border);
             if (keyboardFocused(option)) {
-                roundedPanel(painter, QRectF(option->rect).adjusted(2, 2, -2, -2), kControlRadius - 2, Qt::NoBrush,
+                roundedPanel(painter, QRectF(option->rect).adjusted(2, 2, -2, -2), c.radiusControl - 2, Qt::NoBrush,
                              primary ? QColor(255, 255, 255, 170) : c.accent);
             }
             return;
@@ -325,23 +323,23 @@ void ThronedStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *o
             const bool autoRaise = option->state.testFlag(State_AutoRaise);
             const bool checked = option->state.testFlag(State_On);
             if (pressed(option)) {
-                roundedPanel(painter, option->rect, kControlRadius - 1, c.accentSoft, autoRaise ? QColor() : c.accent);
+                roundedPanel(painter, option->rect, c.radiusControl - 1, c.accentSoft, autoRaise ? QColor() : c.accent);
             } else if (checked) {
-                roundedPanel(painter, option->rect, kControlRadius - 1, c.selection, c.selectionBorder);
+                roundedPanel(painter, option->rect, c.radiusControl - 1, c.selection, c.selectionBorder);
             } else if (!enabled(option)) {
-                if (!autoRaise) roundedPanel(painter, option->rect, kControlRadius - 1, mix(c.surfaceRaised, c.window, 0.55), c.border);
+                if (!autoRaise) roundedPanel(painter, option->rect, c.radiusControl - 1, mix(c.surfaceRaised, c.window, 0.55), c.border);
             } else {
                 const qreal hover = fader_ != nullptr ? fader_->progress(widget, hovered(option)) : hovered(option) ? 1.0
                                                                                                                     : 0.0;
                 if (!autoRaise) {
-                    roundedPanel(painter, option->rect, kControlRadius - 1, mix(c.surfaceRaised, c.surfaceHover, hover),
+                    roundedPanel(painter, option->rect, c.radiusControl - 1, mix(c.surfaceRaised, c.surfaceHover, hover),
                                  mix(c.border, c.borderStrong, hover));
                 } else if (hover > 0.0) {
-                    roundedPanel(painter, option->rect, kControlRadius - 1, faded(c.surfaceHover, hover), QColor());
+                    roundedPanel(painter, option->rect, c.radiusControl - 1, faded(c.surfaceHover, hover), QColor());
                 }
             }
             if (keyboardFocused(option)) {
-                roundedPanel(painter, QRectF(option->rect).adjusted(1, 1, -1, -1), kControlRadius - 2, Qt::NoBrush, c.accent);
+                roundedPanel(painter, QRectF(option->rect).adjusted(1, 1, -1, -1), c.radiusControl - 2, Qt::NoBrush, c.accent);
             }
             return;
         }
@@ -369,7 +367,7 @@ void ThronedStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *o
             drawCheckMark(painter, option->rect, enabled(option) ? c.accent : c.textSubtle);
             return;
         case PE_FrameGroupBox:
-            roundedPanel(painter, option->rect, kControlRadius + 2, mix(c.window, c.surfaceRaised, 0.32), c.border);
+            roundedPanel(painter, option->rect, c.radiusControl + 2, mix(c.window, c.surfaceRaised, 0.32), c.border);
             return;
         case PE_Frame: {
             const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option);
@@ -386,7 +384,7 @@ void ThronedStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *o
         }
         case PE_PanelMenu: {
             const bool rounded = widget != nullptr && widget->testAttribute(Qt::WA_TranslucentBackground);
-            roundedPanel(painter, option->rect, rounded ? kControlRadius + 2 : 0, c.surfaceRaised, c.borderStrong);
+            roundedPanel(painter, option->rect, rounded ? c.radiusControl + 2 : 0, c.surfaceRaised, c.borderStrong);
             return;
         }
         case PE_PanelTipLabel:
@@ -411,8 +409,8 @@ void ThronedStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *o
             painter->setBrush(fill);
             const QRectF rect = QRectF(option->rect).adjusted(roundLeft ? 2 : 0, 1, roundRight ? -2 : 0, -1);
             painter->setClipRect(rect);
-            painter->drawRoundedRect(rect.adjusted(roundLeft ? 0 : -kItemRadius, 0, roundRight ? 0 : kItemRadius, 0),
-                                     kItemRadius, kItemRadius);
+            painter->drawRoundedRect(rect.adjusted(roundLeft ? 0 : -c.radiusItem, 0, roundRight ? 0 : c.radiusItem, 0),
+                                     c.radiusItem, c.radiusItem);
             painter->restore();
             return;
         }
@@ -460,7 +458,7 @@ void ThronedStyle::drawControl(ControlElement element, const QStyleOption *optio
                 return;
             }
             const bool active = enabled(option) && option->state.testFlag(State_Selected);
-            if (active) roundedPanel(painter, rect, kItemRadius, c.surfaceHover, QColor());
+            if (active) roundedPanel(painter, rect, c.radiusItem, c.surfaceHover, QColor());
 
             const int iconColumn = menuIconColumn(item);
             const QRect iconRect(rect.left() + kMenuItemHPadding, rect.top(), qMax(0, iconColumn - kMenuIconGap), rect.height());
@@ -529,9 +527,9 @@ void ThronedStyle::drawControl(ControlElement element, const QStyleOption *optio
             const bool vertical = tab->shape == QTabBar::RoundedWest || tab->shape == QTabBar::RoundedEast ||
                                   tab->shape == QTabBar::TriangularWest || tab->shape == QTabBar::TriangularEast;
             const QRectF rect = QRectF(option->rect).adjusted(2, 3, -2, -3);
-            if (!selected && hovered(option)) roundedPanel(painter, rect, kItemRadius, c.surfaceHover, QColor());
+            if (!selected && hovered(option)) roundedPanel(painter, rect, c.radiusItem, c.surfaceHover, QColor());
             if (selected) {
-                roundedPanel(painter, rect, kItemRadius, c.surfaceRaised, QColor());
+                roundedPanel(painter, rect, c.radiusItem, c.surfaceRaised, QColor());
                 const QRectF mark = vertical ? QRectF(rect.left(), rect.top() + 6, 3, rect.height() - 12)
                                              : QRectF(rect.left() + 9, rect.bottom() - 2, rect.width() - 18, 2.5);
                 roundedPanel(painter, mark, 1.25, enabled(option) ? c.accent : c.controlInactive, QColor());
@@ -609,7 +607,7 @@ void ThronedStyle::drawComplexControl(ComplexControl control, const QStyleOption
                                combo->editable ? c.surface : hovered(option) ? c.surfaceHover
                                                                              : c.surfaceRaised);
                 if (!combo->editable && keyboardFocused(option)) {
-                    roundedPanel(painter, QRectF(option->rect).adjusted(2, 2, -2, -2), kControlRadius - 2, Qt::NoBrush, c.accent);
+                    roundedPanel(painter, QRectF(option->rect).adjusted(2, 2, -2, -2), c.radiusControl - 2, Qt::NoBrush, c.accent);
                 }
             }
             if (combo->subControls.testFlag(SC_ComboBoxArrow)) {

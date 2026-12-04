@@ -4,6 +4,8 @@
 #include <QUrlQuery>
 #include <include/global/Utils.hpp>
 
+#include <algorithm>
+
 #include "include/configs/ParseDiagnostics.h"
 #include "include/configs/common/utils.h"
 
@@ -58,10 +60,11 @@ bool socks::ParseFromLink(const QString& link) {
     }
 
     if (query.hasQueryItem("uot")) uot = query.queryItemValue("uot") == "true" || query.queryItemValue("uot").toInt() > 0;
+    if (query.hasQueryItem("gateway")) use_gateway = query.queryItemValue("gateway") == "true" || query.queryItemValue("gateway").toInt() > 0;
 
     if (server_port == 0) server_port = 1080;
 
-    return !server.isEmpty();
+    return !server.isEmpty() || use_gateway;
 }
 
 bool socks::ParseFromJson(const QJsonObject& object) {
@@ -71,6 +74,7 @@ bool socks::ParseFromJson(const QJsonObject& object) {
     if (object.contains("password")) password = object["password"].toString();
     if (object.contains("version")) parseSocksVersion(object["version"].toVariant().toString(), version, socks4a);
     if (object.contains("uot")) uot = object["uot"].toBool();
+    if (object.contains("use_gateway")) use_gateway = object["use_gateway"].toBool();
     if (object.contains("udp_over_tcp")) {
         if (object["udp_over_tcp"].isBool()) uot = object["udp_over_tcp"].toBool();
         if (object["udp_over_tcp"].isObject()) uot = object["udp_over_tcp"].toObject()["enabled"].toBool();
@@ -101,6 +105,7 @@ QString socks::ExportToLink() {
     if (!username.isEmpty()) url.setUserName(username);
     if (!password.isEmpty()) url.setPassword(password);
     if (uot) query.addQueryItem("uot", "1");
+    if (use_gateway) query.addQueryItem("gateway", "1");
 
     mergeUrlQuery(query, outbound::ExportToLink());
     if (!query.isEmpty()) url.setQuery(query);
@@ -115,6 +120,13 @@ QJsonObject socks::ExportToJson() {
     if (!password.isEmpty()) object["password"] = password;
     if (version == 4) object["version"] = socks4a ? "4a" : "4";
     if (uot) object["uot"] = uot;
+    if (use_gateway) object["use_gateway"] = true;
+    return object;
+}
+
+QJsonObject socks::ExportIdentity() {
+    auto object = outbound::ExportIdentity();
+    if (use_gateway) object["use_gateway"] = true;
     return object;
 }
 
@@ -128,15 +140,37 @@ BuildResult socks::Build() {
     if (!password.isEmpty()) object["password"] = password;
     if (version == 4) object["version"] = socks4a ? "4a" : "4";
     if (uot) object["udp_over_tcp"] = true;
+    if (use_gateway) object["use_gateway"] = true;
     return {object, ""};
+}
+
+QString socks::DisplayAddress() {
+    if (!use_gateway) return outbound::DisplayAddress();
+    return QStringLiteral("gateway:") + Int2String(server_port);
 }
 
 QString socks::DisplayType() {
     return "Socks";
 }
 
+SecurityInfo socks::GetSecurity() {
+    if (!use_gateway) return outbound::GetSecurity();
+    // The gateway is on the local network, so the traffic never crosses the internet.
+    SecurityInfo info;
+    info.label = QObject::tr("Private");
+    info.level = SecurityLevel::Secure;
+    return info;
+}
+
 void socks::Validate(Validation::Issues& issues) {
+    const auto baseStart = issues.size();
     outbound::Validate(issues);
+    // A stored address the core never dials is no reason to refuse the profile.
+    if (use_gateway) {
+        issues.erase(std::remove_if(issues.begin() + baseStart, issues.end(),
+                                    [](const Validation::Issue& issue) { return issue.field == "server"; }),
+                     issues.end());
+    }
     if (auto message = Checks::SocksAuth(version, username, password); !message.isEmpty())
         issues.append({Validation::Severity::Warning, "password", message});
 }

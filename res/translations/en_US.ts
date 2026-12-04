@@ -1416,4 +1416,25 @@
         </translation>
     </message>
 </context>
+<context>
+    <name>RouteProfileSimpleEditor</name>
+    <message numerus="yes">
+        <source>%n rule(s) added.</source>
+        <translation><numerusform>%n rule added.</numerusform><numerusform>%n rules added.</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>RouteQuickTextPage</name>
+    <message numerus="yes">
+        <source>%n line(s) will not be saved (%1): start them with a prefix such as domain:, ip: or processName:.</source>
+        <translation><numerusform>%n line will not be saved (%1): start it with a prefix such as domain:, ip: or processName:.</numerusform><numerusform>%n lines will not be saved (%1): start them with a prefix such as domain:, ip: or processName:.</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>RuleOmnibox</name>
+    <message numerus="yes">
+        <source>Add %n rule(s)</source>
+        <translation><numerusform>Add %n rule</numerusform><numerusform>Add %n rules</numerusform></translation>
+    </message>
+</context>
 </TS>

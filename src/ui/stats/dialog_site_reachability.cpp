@@ -63,7 +63,7 @@ SiteReachabilityDialog::SiteReachabilityDialog(QWidget *parent) : QDialog(parent
     themeManager()->RegisterStyle(this, QStringLiteral(R"(
 QDialog#siteReachabilityDialog { background: #1B1E23; }
 QTableWidget#siteReachabilityTable {
-    background: #171B21; border: 1px solid #2F3136; border-radius: 7px;
+    background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_CONTROL%px;
     gridline-color: #2F3136; color: #F1F3F5;
 }
 QTableWidget#siteReachabilityTable::item { padding: 4px 8px; }

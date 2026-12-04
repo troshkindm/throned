@@ -219,13 +219,15 @@ bool sortReads(GroupSortMethod::GroupSortMethod method, SortInput input) {
 // Fields a method leaves unset stay equal, so one comparison serves every method.
 struct SortKey {
     bool missing = false;
+    // Untested or failed: no number to rank, so it trails the measured ones in either direction.
+    bool unmeasured = false;
     int level = 0;
     double number = 0;
     QString text;
 };
 
 int latencyForSort(int latency) {
-    if (latency == 0) return 100000;
+    if (latency == 0 || latency == kLatencyInconclusive) return 100000;
     if (latency < 0) return 99999;
     return latency;
 }
@@ -258,13 +260,14 @@ public:
             key.text = security.transport + security.label;
         } else if (byLatency) {
             key.number = latencyForSort(profile->latency);
+            key.unmeasured = profile->latency <= 0 || profile->latency == kLatencyInconclusive;
         } else if (method == GroupSortMethod::ByTestResult) {
-            if (group.test_sort_by == testBy::dlSpeed)
-                key.number = bitrateToBps(profile->dl_speed);
-            else if (group.test_sort_by == testBy::ulSpeed)
-                key.number = bitrateToBps(profile->ul_speed);
-            else
+            if (group.test_sort_by == testBy::dlSpeed || group.test_sort_by == testBy::ulSpeed) {
+                key.number = bitrateToBps(group.test_sort_by == testBy::dlSpeed ? profile->dl_speed : profile->ul_speed);
+                key.unmeasured = key.number <= 0;
+            } else {
                 key.text = profile->ip_out;
+            }
         } else if (method == GroupSortMethod::ByTraffic) {
             if (group.traffic_sort_by == trafficBy::dl)
                 key.number = static_cast<double>(profile->traffic_downlink);
@@ -276,9 +279,11 @@ public:
         return key;
     }
 
-    // A profile that cannot be loaded goes last in either direction.
+    // A profile that cannot be loaded goes last in either direction, and one without a result just before it.
     [[nodiscard]] bool less(const SortKey &a, const SortKey &b) const {
         if (a.missing != b.missing) return b.missing;
+        if (a.unmeasured != b.unmeasured) return b.unmeasured;
+        if (a.unmeasured) return ascending(a, b);
         return descending ? ascending(b, a) : ascending(a, b);
     }
 

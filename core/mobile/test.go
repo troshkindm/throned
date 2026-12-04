@@ -2,6 +2,7 @@ package mobile
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"ThroneCore/internal/probe"
@@ -44,6 +45,9 @@ type TestRequest struct {
 	ServiceChecks string
 	SkipIPInfo    bool
 
+	// ScanURLTest: when the URL's answer has no CF-RAY, ask Cloudflare's trace for the colo.
+	TraceColo bool
+
 	tags            []string
 	xrayFullConfigs []string
 	vpnEndpointTags []string
@@ -64,7 +68,9 @@ func (r *TestRequest) AddXrayFullConfig(config string) {
 }
 
 type URLTestHandler interface {
-	OnResult(tag string, latencyMs int32, err string)
+	// inconclusive: the default interface was gone or replaced while this test ran, so err says nothing about the server
+	// (the desktop's URLTestResp.inconclusive). Never set for a pass or an aborted test.
+	OnResult(tag string, latencyMs int32, err string, inconclusive bool)
 	// After the results, once per AddVPNEndpointTag tag whose test failed: whether that tunnel is up anyway (the
 	// desktop's TestResp.vpn_status).
 	OnVPNStatus(tag string, connected bool, state string, err string)
@@ -126,6 +132,7 @@ func prepareTestEnv(current *Instance, testCurrent bool, platform PlatformInterf
 			return nil, nil, err
 		}
 		probe.LimitWireGuardWorkers(&options)
+		probe.CollectXrayProbeRoutes(&options, request.XrayConfig, request.xrayFullConfigs).Register(ctx)
 		ctx, cancel := context.WithCancel(ctx)
 		boxInstance, err := box.New(box.Options{
 			Context: ctx,
@@ -247,6 +254,13 @@ func vpnEndpointVerdict(box probe.Box, tag string) (connected bool, state string
 	return false, "", "endpoint is not an openvpn/openconnect client: " + tag
 }
 
+func inconclusiveFailure(result *probe.URLTestResult, outage *probe.Outage) bool {
+	if result.Error == nil || errors.Is(result.Error, probe.ErrTestAborted) || errors.Is(result.Error, context.Canceled) {
+		return false
+	}
+	return outage.Overlaps(result.Started, result.Finished)
+}
+
 // current is only consulted when request.TestCurrent is set; platform wires protect, the interface
 // monitor and the local DNS transport into the probe box and may be nil off-device.
 func StartURLTest(current *Instance, platform PlatformInterface, request *TestRequest, handler URLTestHandler) error {
@@ -265,15 +279,19 @@ func StartURLTest(current *Instance, platform PlatformInterface, request *TestRe
 	// A muxed config needs a warm connection; the live instance already is one.
 	twice := !request.TestCurrent
 	timeout := time.Duration(request.TimeoutMs) * time.Millisecond
+	// A probe box's monitor follows the same default network as the running box's, and is the only one when none runs.
+	outage, stopWatch := probe.WatchOutage(env.Box.Network().InterfaceMonitor())
 	go func() {
 		defer handler.OnDone()
 		defer env.Close()
+		defer stopWatch()
 		failed := make(map[string]bool, len(env.Tags))
 		newTestReporter(env.Tags, probe.URLReporter.Results,
 			func(result *probe.URLTestResult) string { return result.Tag },
 			func(result *probe.URLTestResult) {
 				failed[result.Tag] = result.Error != nil
-				handler.OnResult(result.Tag, int32(result.Duration.Milliseconds()), errorString(result.Error))
+				handler.OnResult(result.Tag, int32(result.Duration.Milliseconds()), errorString(result.Error),
+					inconclusiveFailure(result, outage))
 			},
 		).run(func() []*probe.URLTestResult {
 			return probe.BatchURLTest(testCtx, env.Box, env.Tags, request.URL, int(request.MaxConcurrency), twice, timeout)

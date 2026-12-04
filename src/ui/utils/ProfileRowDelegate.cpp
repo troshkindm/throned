@@ -131,8 +131,8 @@ int ProfileRowDelegate::metricColumnWidth(int column, const QFont &font) {
                         small.horizontalAdvance(tr("UDP %1").arg(QStringLiteral("999 ms ±99 / 99%")))) +
                    kPadX * 2;
         case ProfilesTableModel::ColcSpeed:
-            return qMax(plain.horizontalAdvance(QStringLiteral("↓ 9999 Mbps")),
-                        small.horizontalAdvance(QStringLiteral("↑ 9999 Mbps"))) +
+            return qMax(plain.horizontalAdvance(QStringLiteral("↓ 999.99Mbps")),
+                        small.horizontalAdvance(QStringLiteral("↑ 999.99Mbps"))) +
                    kPadX * 2;
         case ProfilesTableModel::ColcTraffic:
             return qMax(plain.horizontalAdvance(QStringLiteral("↓ 999.99 MiB")),
@@ -355,7 +355,7 @@ QSize ProfileRowDelegate::sizeHint(const QStyleOptionViewItem &option, const QMo
                               smallMetrics.horizontalAdvance(visual.udp.isEmpty() ? QString() : tr("UDP %1").arg(visual.udp))));
             break;
         case ProfilesTableModel::ColcSpeed:
-            width = qMax(floorWidth(QStringLiteral("↓ 9999 Mbps"), QStringLiteral("↑ 9999 Mbps")),
+            width = qMax(floorWidth(QStringLiteral("↓ 999.99Mbps"), QStringLiteral("↑ 999.99Mbps")),
                          stackWidth(QStringLiteral("↓ ") + visual.speedDown, QStringLiteral("↑ ") + visual.speedUp));
             break;
         case ProfilesTableModel::ColcTraffic:

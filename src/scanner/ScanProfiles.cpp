@@ -93,7 +93,7 @@ bool ApplyWarpEndpoint(Configs::Profile &profile, const Configs::IpListEntry &en
         masque->http_version = 0;
         masque->disable_version_fallback = false;
     }
-    if (!Configs::ResolveEndpointSource(Configs::EffectiveEndpointSource(profile)).address.isEmpty())
+    if (!Configs::ResolveEndpointSource(profile.endpoint).address.isEmpty())
         profile.endpoint.mode = Configs::EndpointSource::Mode::Own;
     return true;
 }

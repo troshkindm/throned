@@ -15,6 +15,7 @@
 #include <QProxyStyle>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QTableView>
 #include <QWidget>
 #include <QStyleHints>
 #include <QTimer>
@@ -115,6 +116,49 @@ QColor MutedTint(int hue, const QColor &surface) {
     const QColor muted = QColor::fromHslF(static_cast<float>(qMax(0, hue) % 360) / 360.0f, 0.38f, surface.lightnessF() < 0.5f ? 0.68f : 0.42f);
     return ContrastSeparated(muted, surface, 3.0);
 }
+
+namespace {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 1)
+// Qt 6.12.1's windows11 style marks every cell of a selected table row and insets all table text to clear the mark;
+// tables keep the 6.12.0 look, without either (#2184).
+class Windows11TableStyle : public QProxyStyle {
+public:
+    using QProxyStyle::QProxyStyle;
+
+    QRect subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget) const override {
+        const bool cellPart = element == SE_ItemViewItemText || element == SE_ItemViewItemDecoration || element == SE_ItemViewItemCheckIndicator;
+        // The inset keys on the widget argument, while the cell layout itself reads the option's widget.
+        if (cellPart && qobject_cast<const QTableView *>(widget)) return QProxyStyle::subElementRect(element, option, nullptr);
+        return QProxyStyle::subElementRect(element, option, widget);
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override {
+        if (element == PE_PanelItemViewRow && option->state & State_Selected && qobject_cast<const QTableView *>(widget)) {
+            if (const auto *cell = qstyleoption_cast<const QStyleOptionViewItem *>(option)) {
+                QStyleOptionViewItem unmarked(*cell);
+                unmarked.state &= ~State_Selected;
+                QProxyStyle::drawPrimitive(element, &unmarked, painter, widget);
+                return;
+            }
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+};
+#endif
+
+// A proxy reports no name of its own, so the caller keeps the one it asked for.
+void setQtStyle(const QString &name) {
+    QStyle *style = QStyleFactory::create(name);
+    if (style == nullptr) {
+        qApp->setStyle(name);
+        return;
+    }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 1)
+    if (name.compare(QStringLiteral("windows11"), Qt::CaseInsensitive) == 0) style = new Windows11TableStyle(style);
+#endif
+    qApp->setStyle(style);
+}
+} // namespace
 
 struct ThemeColors {
     QColor window, windowText;
@@ -238,13 +282,13 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
         // Back to the OS style + palette we snapshotted on first apply.
         if (leavingThroned) qApp->setPalette(system_palette);
         qApp->setStyleSheet("");
-        qApp->setStyle(system_style_name);
+        setQtStyle(system_style_name);
     } else {
         // A Qt QStyleFactory style (Fusion, windows11, ...). Let the Qt style own
         // the palette; just drop any custom palette we installed before.
         if (leavingThroned) qApp->setPalette(system_palette);
         qApp->setStyleSheet("");
-        qApp->setStyle(theme);
+        setQtStyle(theme);
     }
 
     // setStyle() and setStyleSheet() refill Qt's per-class platform font table, which outranks the
@@ -253,7 +297,7 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     qApp->setFont(qApp->font());
     if (!activeSheet.isEmpty()) qApp->setStyleSheet(activeSheet);
 
-    const QString styleName = qApp->style()->name();
+    const QString styleName = IsThronedTheme(theme) ? qApp->style()->name() : (lowerTheme == "system" ? system_style_name : theme);
     if (styleName.compare(QStringLiteral("macos"), Qt::CaseInsensitive) == 0)
         m_paneCornerRadius = 5;
     else
@@ -325,6 +369,11 @@ void ThemeManager::LoadSkins() {
         skin.colors.dark = lightVariant ? false : json.value(QStringLiteral("dark")).toBool(true);
         skin.colors.gloss = json.value(QStringLiteral("gloss")).toDouble(0.0);
         skin.colors.chartBars = json.value(QStringLiteral("chartBars")).toBool(false);
+        const QJsonObject radius = json.value(QStringLiteral("radius")).toObject();
+        skin.colors.radiusPanel = radius.value(QStringLiteral("panel")).toInt(skin.colors.radiusPanel);
+        skin.colors.radiusControl = radius.value(QStringLiteral("control")).toInt(skin.colors.radiusControl);
+        skin.colors.radiusItem = radius.value(QStringLiteral("item")).toInt(skin.colors.radiusItem);
+        skin.colors.radiusPill = radius.value(QStringLiteral("pill")).toInt(skin.colors.radiusPill);
         QJsonObject colors = json.value(QStringLiteral("colors")).toObject();
         if (lightVariant) {
             const auto lightColors = json.value(QStringLiteral("lightColors")).toObject();

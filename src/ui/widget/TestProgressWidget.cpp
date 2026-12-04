@@ -73,7 +73,7 @@ QLabel#testProgressTitle { color: #F1F3F5; font-weight: 600; }
 QLabel#testProgressCounter, QLabel#testProgressProfile { color: #A4ABB4; font-size: 11px; }
 QLabel#testProgressDownload { color: #237AE9; font-size: 11px; }
 QLabel#testProgressUpload { color: #2EBC75; font-size: 11px; }
-QToolButton#testProgressStop { background: transparent; border: none; border-radius: 6px; }
+QToolButton#testProgressStop { background: transparent; border: none; border-radius: %RADIUS_ITEM%px; }
 QToolButton#testProgressStop:hover { background: #292D33; }
 QProgressBar#testProgressBar { background: #2F3136; border: none; border-radius: 2px; }
 QProgressBar#testProgressBar::chunk { background: #237AE9; border-radius: 2px; }

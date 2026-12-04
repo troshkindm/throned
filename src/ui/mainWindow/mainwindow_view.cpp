@@ -1,4 +1,5 @@
 #include "include/ui/mainwindow.h"
+#include "NkrVersion.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,9 +9,13 @@
 #include <QScopeGuard>
 #include <QFrame>
 #include <QSignalBlocker>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QAbstractItemView>
+#include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QVBoxLayout>
 #include <QPushButton>
@@ -38,6 +43,7 @@
 #include "include/global/RunningProfiles.hpp"
 #include "include/stats/autoselector/AutoSelectorMonitor.hpp"
 #include "include/sys/KillSwitch.hpp"
+#include "include/ui/app/GuiStartup.h"
 #include "include/ui/setting/Icon.hpp"
 #include "include/ui/setting/ThemeManager.hpp"
 #include "include/ui/widget/MaterialIcon.h"
@@ -340,11 +346,18 @@ void MainWindow::refresh_status(const QString &traffic_update) {
         ui->label_running->setToolTip({});
     }
 
+    refresh_window_title();
     refresh_tray_tooltip();
     refresh_startstop_button();
 }
 
-// The window title stays the plain "Throne" from the .ui: this status shows in the window itself.
+void MainWindow::refresh_window_title() {
+    QString title = software_name;
+    if (const auto version = QStringLiteral(NKR_VERSION); !version.isEmpty()) title += QLatin1Char(' ') + version;
+    if (Configs::KnownAdmin().value_or(false)) title += QStringLiteral(" [Admin]");
+    setWindowTitle(title);
+}
+
 void MainWindow::refresh_tray_tooltip() {
     if (tray == nullptr) return;
     const auto *settings = Configs::dataManager->settingsRepo.get();
@@ -588,6 +601,63 @@ void MainWindow::refresh_proxy_list_column_size() {
     });
 }
 
+void MainWindow::editProfileColumnOrder() {
+    auto *header = static_cast<ProfilesTableFilterHeader *>(ui->profilesTableView->horizontalHeader());
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Reorder columns"));
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel(tr("Drag the columns into the order you want."), &dialog));
+    auto *list = new QListWidget(&dialog);
+    list->setDragDropMode(QAbstractItemView::InternalMove);
+    list->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
+    layout->addWidget(list);
+    const auto fill = [this, list](const QList<int> &order) {
+        list->clear();
+        for (const int column: order) {
+            QString label = profilesTableModel->headerData(column, Qt::Horizontal).toString();
+            // The sort arrow lives in the header label.
+            if (label.endsWith(u'↑') || label.endsWith(u'↓')) label = label.chopped(1).trimmed();
+            auto *item = new QListWidgetItem(label, list);
+            item->setData(Qt::UserRole, column);
+        }
+    };
+    QList<int> order;
+    for (int visual = 0; visual < header->count(); ++visual) order << header->logicalIndex(visual);
+    fill(order);
+    const auto listedOrder = [list] {
+        QList<int> listed;
+        for (int row = 0; row < list->count(); ++row) listed << list->item(row)->data(Qt::UserRole).toInt();
+        return listed;
+    };
+    QList<int> defaults;
+    for (int column = 0; column < header->count(); ++column) defaults << column;
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto *restoreDefault = buttons->addButton(tr("Restore default order"), QDialogButtonBox::ResetRole);
+    const auto updateRestore = [restoreDefault, listedOrder, defaults] { restoreDefault->setEnabled(listedOrder() != defaults); };
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(restoreDefault, &QPushButton::clicked, &dialog, [fill, defaults] { fill(defaults); });
+    // A drop that QListWidget cannot move falls back to remove + insert.
+    connect(list->model(), &QAbstractItemModel::rowsMoved, &dialog, updateRestore);
+    connect(list->model(), &QAbstractItemModel::rowsInserted, &dialog, updateRestore);
+    updateRestore();
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) return;
+    header->setColumnOrder(listedOrder());
+}
+
+void MainWindow::applyProfileColumnOrder(ProfilesTableFilterHeader *header) {
+    QList<int> order;
+    // Comfortable rows have a column set of their own, which the saved order does not describe.
+    if (profilesTableModel->rowStyle() == ProfilesTableModel::RowStyle::Compact) {
+        for (const auto &column: Configs::dataManager->settingsRepo->profile_column_order) {
+            bool ok = false;
+            if (const int logical = column.toInt(&ok); ok) order << logical;
+        }
+    }
+    header->setColumnOrder(order);
+}
+
 void MainWindow::refresh_proxy_list(const QList<int> &ids, bool mayNeedReset, RefreshAnchor anchor) {
     // A finished UDP test flips the setting; this is where the column catches up.
     refreshUdpColumnVisibility();
@@ -647,12 +717,12 @@ void MainWindow::refresh_proxy_list_impl_refresh_data(const QList<int> &ids, boo
         for (auto id: ids) profilesTableModel->refreshProfileId(id);
     } else if (Configs::dataManager->settingsRepo->profiles_favorites_view) {
         profilesTableModel->refreshTable(
-            Configs::dataManager->profilesRepo->GetFavoriteProfileIds(), mayNeedReset);
+            Configs::dataManager->profilesRepo->GetFavoriteProfileIds(), 0, mayNeedReset);
     } else if (searchesEveryGroup()) {
         // The proxy narrows by text; widening the model is what lets the search
         // reach past the group the tab is showing.
         profilesTableModel->refreshTable(
-            Configs::dataManager->profilesRepo->GetAllProfileIds(), mayNeedReset);
+            Configs::dataManager->profilesRepo->GetAllProfileIds(), 0, mayNeedReset);
     } else {
         profilesTableModel->refreshTable(currentGroup->DisplayedProfiles(), currentGroup->PinnedCount(), mayNeedReset);
     }
@@ -678,6 +748,7 @@ void MainWindow::setFavoritesView(bool on) {
     // of a group the user cannot even see.
     ui->profilesTableView->setDragEnabled(!on && !searchesEveryGroup());
     refreshFavoritesButtonIcon();
+    refreshAnnounceStrip();
     refresh_proxy_list({}, true);
 }
 
@@ -923,6 +994,7 @@ void MainWindow::url_test_current() {
         if (!rpcOK || result.results.empty()) return;
 
         auto latency = result.results[0].latency_ms.value();
+        const bool inconclusive = result.results[0].inconclusive.value();
         last_test_time = QDateTime::currentSecsSinceEpoch();
         // Blocking RPC, so it has to resolve here rather than on the UI thread.
         const auto vpnText = latency <= 0 ? Stats::LiveVpnStateText() : QString();
@@ -932,8 +1004,8 @@ void MainWindow::url_test_current() {
                 MW_show_log(QString("URL test error: %1").arg(QString::fromStdString(result.results[0].error.value())));
             }
             if (latency <= 0) {
-                setStatusText(ui->label_running,
-                              tr("Test Result") + ": " + (vpnText.isEmpty() ? tr("Unavailable") : vpnText));
+                const auto failed = inconclusive ? tr("Unknown") : tr("Unavailable");
+                setStatusText(ui->label_running, tr("Test Result") + ": " + (vpnText.isEmpty() ? failed : vpnText));
             } else if (latency > 0) {
                 setStatusText(ui->label_running, tr("Test Result") + ": " + QString("%1 ms").arg(latency));
             }
@@ -1275,8 +1347,10 @@ void MainWindow::refreshProfileRowStyle() {
     profilesTableModel->setRowStyle(comfortable ? ProfilesTableModel::RowStyle::Comfortable
                                                 : ProfilesTableModel::RowStyle::Compact);
     ui->profilesTableView->verticalHeader()->setDefaultSectionSize(comfortable ? ProfileRowDelegate::RowHeight : 34);
-    if (auto *filterHeader = dynamic_cast<ProfilesTableFilterHeader *>(ui->profilesTableView->horizontalHeader()))
+    if (auto *filterHeader = dynamic_cast<ProfilesTableFilterHeader *>(ui->profilesTableView->horizontalHeader())) {
         filterHeader->setRowStyle(comfortable);
+        applyProfileColumnOrder(filterHeader);
+    }
     updateProfileMinimumHeight();
     applyProfileColumnVisibility();
     // Widths saved for the other column set would land on the wrong columns.

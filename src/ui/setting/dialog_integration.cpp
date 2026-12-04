@@ -122,7 +122,7 @@ void DialogIntegration::dressGlobalHotkeyTab() {
     ui->formLayout->addRow(host);
 
     themeManager()->RegisterStyle(ui->tab, QStringLiteral(R"(
-QWidget#hotkeyHost QFrame#hotkeySection { background: #171B21; border: 1px solid #2F3136; border-radius: 7px; }
+QWidget#hotkeyHost QFrame#hotkeySection { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px; }
 QWidget#hotkeyHost QLabel#hotkeySectionTitle {
     color: #F1F3F5; font-weight: 700; padding: 10px 12px 8px 12px; background: transparent;
 }
@@ -130,7 +130,7 @@ QWidget#hotkeyHost QFrame#hotkeyRow { background: transparent; border: none; bor
 QWidget#hotkeyHost QLabel#hotkeyLabel { color: #DDE2E7; background: transparent; }
 QWidget#hotkeyHost QLabel#hotkeyMuted { color: #AEB7C2; background: transparent; }
 QWidget#hotkeyHost QLineEdit {
-    color: #F1F3F5; background: #222529; border: 1px solid #3E454F; border-radius: 6px; padding: 4px 8px;
+    color: #F1F3F5; background: #222529; border: 1px solid #3E454F; border-radius: %RADIUS_CONTROL%px; padding: 4px 8px;
 }
 QWidget#hotkeyHost QLineEdit:hover { background: #292D33; border-color: #4A4F57; }
 QWidget#hotkeyHost QLineEdit:focus { border-color: #237AE9; }

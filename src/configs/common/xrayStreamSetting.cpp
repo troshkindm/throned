@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include "include/configs/common/utils.h"
 #include "include/configs/ParseDiagnostics.h"
+#include "include/database/entities/Profile.h"
 #include "include/database/entities/RouteProfile.h"
 #include "include/global/Utils.hpp"
 
@@ -1270,6 +1271,22 @@ void SetXrayDialerProxy(QJsonObject& outbound, const QString& tag) {
     });
 }
 
+QStringList XrayDialerProxyTags(const QJsonObject& outbound) {
+    QStringList tags;
+    auto copy = outbound;
+    const auto collect = [&](const QList<XrayStreamNode>& holders) {
+        xrayStreamEditLive(holders, QStringLiteral("sockopt"), false, [&](const QList<XrayStreamNode>& sockopts) {
+            const auto tag = xrayStreamLast(sockopts, QStringLiteral("dialerProxy"), false).toString();
+            if (!tag.isEmpty() && !tags.contains(tag)) tags << tag;
+        });
+    };
+    xrayStreamEditLive(xrayStreamRoot(copy), QStringLiteral("streamSettings"), false, [&](const QList<XrayStreamNode>& streams) {
+        collect(streams);
+        if (xrayStreamDialsXHTTP(streams)) xrayStreamEditDownloadLeg(streams, collect);
+    });
+    return tags;
+}
+
 void BindXrayDownloadLeg(QJsonObject& outbound, const QString& iface) {
     if (iface.isEmpty()) return;
     xrayStreamEditLive(xrayStreamRoot(outbound), QStringLiteral("streamSettings"), false, [&](const QList<XrayStreamNode>& streams) {
@@ -2294,6 +2311,29 @@ bool XrayFinalmaskHasXdns(const QJsonObject& finalmask) {
 
 bool xrayStreamSetting::IsXdns() const {
     return NormalizeXrayNetwork(network) == "kcp" && XrayFinalmaskHasXdns(finalmask);
+}
+
+int XrayXdnsOutboundCount(const Profile& profile) {
+    if (const auto* vless = profile.XrayVLESS(); vless && vless->streamSetting) {
+        const auto& stream = *vless->streamSetting;
+        if (XrayFinalmaskHasXdns(stream.finalmask) ||
+            (NormalizeXrayNetwork(stream.network) == "xhttp" && stream.xhttp &&
+             XrayFinalmaskHasXdns(QString2QJsonObject(stream.xhttp->downloadSettings).value("finalmask").toObject())))
+            return 1;
+    }
+    auto* custom = profile.Custom();
+    if (!custom || !(custom->IsXray() || custom->IsXrayFullConfig())) return 0;
+    const auto config = QString2QJsonObject(custom->config);
+    const auto outs = custom->IsXrayFullConfig() ? config.value("outbounds").toArray() : QJsonArray{config};
+    int count = 0;
+    for (const auto& out: outs) {
+        const auto ob = out.toObject();
+        const auto legs = XrayDownloadLeg(ob);
+        if (XrayFinalmaskHasXdns(ob.value("streamSettings").toObject().value("finalmask").toObject()) ||
+            std::any_of(legs.cbegin(), legs.cend(), [](const QJsonObject& leg) { return XrayFinalmaskHasXdns(leg.value("finalmask").toObject()); }))
+            ++count;
+    }
+    return count;
 }
 
 QString getDirectDomainStrategy() {

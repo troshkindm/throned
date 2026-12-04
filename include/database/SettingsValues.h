@@ -32,7 +32,7 @@ struct SettingsValues {
     QString exit_lookup_provider = "auto";
     // Service Check ids turned off; checks that a newer definitions revision adds stay on.
     QStringList service_check_disabled = {};
-    int url_test_timeout_ms = 3000;
+    int url_test_timeout_ms = 5000;
     // host:port the UDP probe sends its DNS queries to; must answer over UDP.
     QString udp_test_target = "1.1.1.1:53";
     // Continuous monitor targets, apart from the one-shot test target so comparing resolvers leaves batch tests alone.
@@ -141,6 +141,8 @@ struct SettingsValues {
     bool show_config_security = false;
     // -1 until a filter column has been used.
     int last_filter_column = -1;
+    // ProfilesTableModel::Column values in display order; empty keeps the model order.
+    QStringList profile_column_order = {};
 
     // Mirrors of the registrations we last wrote to the OS; startup re-registers only when they differ.
     QString url_scheme_mirror = "";
@@ -322,6 +324,8 @@ struct SettingsValues {
     bool warp_api_tls_fragment = false;
     bool warp_api_tls_record_fragment = false;
     QString warp_api_tls_fragment_fallback_delay = ""; // Go duration; empty = 500ms
+    // Find WARP endpoint: the node filter's text, e.g. "!DME"; see Scanner::ParseNodeFilter.
+    QString warp_finder_node_filter = "";
 
     // Hotkey
     QString hotkey_mainwindow = "";

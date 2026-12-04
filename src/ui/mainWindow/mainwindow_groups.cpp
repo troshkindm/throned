@@ -110,8 +110,9 @@ void MainWindow::refresh_groups() {
     for (int i = ui->tabWidget->count() - 1; i > 0; i--) {
         auto *page = ui->tabWidget->widget(i);
         ui->tabWidget->removeTab(i);
-        // The table lives in its group's page; show_group() below moves it into the rebuilt one.
+        // The table and the notice strip live in their group's page; show_group() below moves them into the rebuilt one.
         if (page->isAncestorOf(ui->profilesTableView)) ui->tabWidget->widget(0)->layout()->addWidget(ui->profilesTableView);
+        if (announceHost != nullptr && page->isAncestorOf(announceHost)) ui->tabWidget->widget(0)->layout()->addWidget(announceHost);
         delete page;
     }
 
@@ -381,7 +382,9 @@ void MainWindow::refreshAnnounceStrip() {
     if (announceHost == nullptr) return;
     const auto group = Configs::dataManager->groupsRepo->CurrentGroup();
     const QString text = group == nullptr ? QString() : group->provider.announce.trimmed();
-    const bool unseen = !text.isEmpty() && announceFingerprint(text) != group->provider.announceSeen;
+    // Favourites list servers from every group, so one subscription's notice does not belong above them.
+    const bool unseen = !text.isEmpty() && announceFingerprint(text) != group->provider.announceSeen &&
+                        !Configs::dataManager->settingsRepo->profiles_favorites_view;
     announceHost->setVisible(unseen);
     if (simpleAnnounce != nullptr) {
         simpleAnnounce->setVisible(unseen);

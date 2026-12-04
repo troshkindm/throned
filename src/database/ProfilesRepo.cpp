@@ -16,7 +16,7 @@ namespace {
 constexpr auto kProfilesRepoUpdateSql = R"(
             UPDATE profiles SET
                 type = ?, name = ?, gid = ?, latency = ?, latency_at = ?, dl_speed = ?, ul_speed = ?, test_country = ?,
-                ip_out = ?, outbound_json = ?, traffic_dl = ?, traffic_up = ?, endpoint_json = ?, service_checks = ?,
+                ip_out = ?, outbound_json = ?, traffic_dl = ?, traffic_up = ?, favorite = ?, endpoint_json = ?, service_checks = ?,
                 updated_at = strftime('%s', 'now')
             WHERE id = ?
         )";
@@ -35,6 +35,7 @@ void profilesRepoBindUpdate(SQLite::Statement& stmt, const ProfileInsertRow& row
     stmt.bind(i++, row.outbound_json);
     stmt.bind(i++, static_cast<int64_t>(row.traffic_dl));
     stmt.bind(i++, static_cast<int64_t>(row.traffic_up));
+    stmt.bind(i++, row.favorite ? 1 : 0);
     stmt.bind(i++, row.endpoint_json);
     stmt.bind(i++, row.service_checks);
     stmt.bind(i, row.id);

@@ -19,6 +19,7 @@ class QLabel;
 class QTabBar;
 class RouteDnsEditor;
 class RouteProfileSimpleEditor;
+class RouteQuickTextPage;
 class RouteRulesPage;
 
 namespace Validation {
@@ -69,6 +70,10 @@ private:
     RouteProfileSimpleEditor* simpleEditor = nullptr;
 
     QWidget* simpleTab = nullptr;
+    // The four lists as text: a second face of the simple editor's rules, which stay the ones that are saved.
+    RouteQuickTextPage* quickPage = nullptr;
+    // The tab shown before the current one: moving between Simple and Quick lists commits nothing, so nothing is reloaded.
+    QWidget* shownTab = nullptr;
 
     QTabBar* modeTabs = nullptr;
 
@@ -104,6 +109,8 @@ private:
     void loadSimpleEditor();
 
     void pushViaBuckets();
+    // Shows the simple editor's four lists in the Quick lists tab.
+    void pushQuickPage();
 
     [[nodiscard]] bool simpleEditorChanged() const;
 

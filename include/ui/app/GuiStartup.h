@@ -34,6 +34,9 @@ bool RelaunchElevatedIfNeeded(Engine::InstanceServer &server, const QStringList 
 // Installs the catalogue for locale, Qt's own for the standard buttons, and en_US for English plurals.
 void LoadTranslation(const QString &locale);
 
+// The shipped translation the language setting resolves to ("zh_CN", "fa_IR", "ru_RU"), or empty for English.
+QString TranslationLocale();
+
 void LoadTranslator();
 
 // Skins first, so -theme and the stored theme can name one; then -theme and -lang override the settings for this run.

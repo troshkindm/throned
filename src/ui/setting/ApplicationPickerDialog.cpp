@@ -1,6 +1,7 @@
 #include "include/global/Utils.hpp"
 #include "include/ui/setting/ApplicationPickerDialog.h"
 
+#include "include/ui/setting/StoreApplications.h"
 #include "include/ui/widget/MaterialIcon.h"
 
 #include <QAbstractTableModel>
@@ -339,10 +340,18 @@ QList<InstalledApplications::Entry> InstalledApplications::Scan() {
     // Keyed by path: two vendors can ship the same generic launcher.exe, and each must stay visible.
     QHash<QString, int> seen;
     const auto add = [&](const QString &name, const QString &executable, const QString &path, bool running, const QString &package = {}) {
-        const QString key = (package.isEmpty() ? (path.isEmpty() ? executable : path) : package).toCaseFolded();
+        QString key = path.isEmpty() ? package : path;
+        if (key.isEmpty()) key = executable;
+        key = key.toCaseFolded();
         if (key.isEmpty()) return;
         if (const auto it = seen.constFind(key); it != seen.cend()) {
-            result[*it].running = result[*it].running || running;
+            Entry &known = result[*it];
+            known.running = known.running || running;
+            // A running Store app is first seen as a bare process; its package may know what it is called.
+            if (known.package.isEmpty() && !package.isEmpty()) {
+                known.package = package;
+                if (name != package.section(QLatin1Char('_'), 0, 0)) known.name = name;
+            }
             return;
         }
         seen.insert(key, result.size());
@@ -367,7 +376,8 @@ QList<InstalledApplications::Entry> InstalledApplications::Scan() {
     }
     QSettings packages(QStringLiteral("HKEY_CURRENT_USER\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages"),
                        QSettings::NativeFormat);
-    for (const QString &package: packages.childGroups()) add(package.section(QLatin1Char('_'), 0, 0), {}, {}, false, package);
+    for (const auto &program: StorePrograms(packages, qEnvironmentVariable("ProgramFiles") + QStringLiteral("/WindowsApps")))
+        add(program.name, program.executable, program.path, false, program.package);
 #endif
     return result;
 }

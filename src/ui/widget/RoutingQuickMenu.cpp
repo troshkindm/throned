@@ -154,14 +154,14 @@ RoutingQuickMenu::RoutingQuickMenu(Callbacks cb, QWidget *parent) : QFrame(paren
     makeAction(tr("Manage profiles…"), MaterialIcon::Glyph::Settings, m_cb.manageProfiles);
 
     themeManager()->RegisterStyle(this, QStringLiteral(R"(
-QFrame#routingQuickCard { background: #171B21; border: 1px solid #2F3136; border-radius: 10px; }
+QFrame#routingQuickCard { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px; }
 QLabel#routingQuickHeading { color: #F1F3F5; font-weight: 650; }
 QLabel#routingQuickSection { color: #A4ABB4; font-size: 12px; }
 QFrame#routingQuickProfile { background: transparent; border: none; }
 QLabel#routingQuickProfileName { color: #F1F3F5; font-size: 15px; }
 QPushButton#routingQuickSegmentButton {
     color: #DDE2E7; background: #222529; border: 1px solid #2F3136;
-    border-radius: 6px; padding: 7px 10px;
+    border-radius: %RADIUS_CONTROL%px; padding: 7px 10px;
 }
 QPushButton#routingQuickSegmentButton:hover { background: #292E35; border-color: #4A535E; }
 QPushButton#routingQuickSegmentButton:checked {

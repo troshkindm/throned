@@ -10,6 +10,7 @@
 #include "include/ui/setting/ThemeManager.hpp"
 #include "include/ui/setting/route/RouteEditorCommon.h"
 #include "include/ui/setting/route/RouteQuickLists.h"
+#include "include/ui/setting/route/RouteQuickTextPage.h"
 #include "include/ui/setting/route/RouteRulesPage.h"
 #include "include/ui/utils/ValidationForm.h"
 #include "include/ui/widget/ThronedTitleBar.h"
@@ -44,6 +45,8 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
+
+#include <utility>
 #include <QVBoxLayout>
 
 // User text and names from shared profiles must not render as rich text.
@@ -186,7 +189,11 @@ RouteItem::RouteItem(QWidget* parent, const std::shared_ptr<Configs::RouteProfil
 
     rulesPage = new RouteRulesPage(chain, ui->rulesTab);
     ui->rulesTabLayout->addWidget(rulesPage);
-    connect(rulesPage, &RouteRulesPage::changed, this, &RouteItem::refreshEndpointSubtitles);
+    connect(rulesPage, &RouteRulesPage::changed, this, [this] {
+        // A list whose rules were all deleted gets an empty one back.
+        QuickLists::EnsureLists(*chain);
+        refreshEndpointSubtitles();
+    });
     connect(rulesPage, &RouteRulesPage::openEndpointsRequested, this, [this] { ui->tabWidget->setCurrentWidget(ui->endpointsTab); });
     // Deferred: both come from the page's own handlers, and syncing the endpoints reloads the page.
     connect(rulesPage, &RouteRulesPage::endpointRemovalRequested, this, [this](int profileId) {
@@ -206,15 +213,23 @@ RouteItem::RouteItem(QWidget* parent, const std::shared_ptr<Configs::RouteProfil
     ui->tabWidget->setTabVisible(ui->tabWidget->indexOf(ui->endpointsTab), !endpointRows.isEmpty() || !endpointCandidates.isEmpty());
     ui->tabWidget->setTabText(ui->tabWidget->indexOf(ui->rulesTab), tr("Advanced"));
     ui->tabWidget->setCurrentWidget(simpleTab);
+    shownTab = simpleTab;
+    const auto showsLists = [this](const QWidget* tab) { return tab == simpleTab || tab == quickPage; };
     // Dispatch on page identity: literal tab indices misroute as soon as a page is inserted.
-    connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this] {
-        if (ui->tabWidget->currentWidget() == simpleTab) {
-            loadSimpleEditor();
+    connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this, showsLists] {
+        QWidget* current = ui->tabWidget->currentWidget();
+        const QWidget* previous = std::exchange(shownTab, current);
+        if (showsLists(current)) {
+            // Coming from the other face of the same lists, the editor holds edits the chain has not seen yet.
+            if (!showsLists(previous))
+                loadSimpleEditor();
+            else if (current == quickPage)
+                pushQuickPage();
             return;
         }
         // Deferred: a Form reveal switches tabs and then focuses a widget the rebuilt page would have replaced.
-        QTimer::singleShot(0, this, [this] {
-            if (ui->tabWidget->currentWidget() != simpleTab && simpleEditorChanged()) commitSimpleEditor();
+        QTimer::singleShot(0, this, [this, showsLists] {
+            if (!showsLists(ui->tabWidget->currentWidget()) && simpleEditorChanged()) commitSimpleEditor();
         });
     });
 
@@ -279,6 +294,12 @@ void RouteItem::setupSimpleTab() {
     for (const auto& item: ruleSetList) ruleSets << QString::fromUtf8(item.first.data(), static_cast<qsizetype>(item.first.size()));
     simpleEditor->setRuleSetCatalog(ruleSets);
 
+    quickPage = new RouteQuickTextPage(ui->tabWidget);
+    quickPage->setFont(editorFont);
+    quickPage->setRuleSetCatalog(ruleSets);
+    ui->tabWidget->insertTab(0, quickPage, tr("Quick lists"));
+    connect(quickPage, &RouteQuickTextPage::rulesEdited, simpleEditor, &RouteProfileSimpleEditor::setRules);
+
     connect(simpleEditor, &RouteProfileSimpleEditor::viaBucketAdded, this, [this](int profileID) {
         if (!viaBuckets.contains(profileID)) viaBuckets << profileID;
         pushViaBuckets();
@@ -291,6 +312,11 @@ void RouteItem::setupSimpleTab() {
     connect(simpleEditor, &RouteProfileSimpleEditor::localProxyTrafficChanged, this, [this](bool enabled) { localProxyWanted = enabled; });
 
     loadSimpleEditor();
+}
+
+void RouteItem::pushQuickPage() {
+    if (quickPage == nullptr) return;
+    for (const auto list: routeItemSimpleLists()) quickPage->setRules(list, simpleEditor->rules(list));
 }
 
 void RouteItem::pushViaBuckets() {
@@ -313,6 +339,7 @@ void RouteItem::loadSimpleEditor() {
     for (auto it = simpleLoaded.cbegin(); it != simpleLoaded.cend(); ++it) simpleEditor->setRules(it.key(), it.value());
     pushViaBuckets();
     viaBucketsLoaded = viaBuckets;
+    pushQuickPage();
 
     QStringList advanced;
     bool localProxy = false;

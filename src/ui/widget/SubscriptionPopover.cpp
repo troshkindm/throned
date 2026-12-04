@@ -17,6 +17,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScreen>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QToolButton>
 #include <QTimer>
@@ -25,6 +26,10 @@
 
 namespace {
 constexpr int kCardWidth = 340;
+constexpr int kCardMargin = 14;
+constexpr int kAnnounceMargin = 10;
+// About ten lines; a longer notice scrolls inside the card.
+constexpr int kAnnounceMaxHeight = 168;
 constexpr double kQuotaWarnFrom = 0.75;
 constexpr double kQuotaCriticalFrom = 0.90;
 
@@ -84,7 +89,7 @@ SubscriptionPopover::SubscriptionPopover(std::function<void(int)> updateNow, QWi
     outer->addWidget(card);
 
     auto *root = new QVBoxLayout(card);
-    root->setContentsMargins(14, 12, 14, 12);
+    root->setContentsMargins(kCardMargin, 12, kCardMargin, 12);
     root->setSpacing(9);
 
     const auto linkButton = [card](const QString &text) {
@@ -122,13 +127,20 @@ SubscriptionPopover::SubscriptionPopover(std::function<void(int)> updateNow, QWi
     m_announceBox = new QFrame(card);
     m_announceBox->setObjectName(QStringLiteral("subPopoverAnnounce"));
     auto *announceLayout = new QVBoxLayout(m_announceBox);
-    announceLayout->setContentsMargins(10, 7, 10, 7);
-    m_announce = new QLabel(m_announceBox);
+    announceLayout->setContentsMargins(kAnnounceMargin, 7, kAnnounceMargin, 7);
+    m_announceScroll = new QScrollArea(m_announceBox);
+    m_announceScroll->setObjectName(QStringLiteral("subPopoverAnnounceScroll"));
+    m_announceScroll->setFrameShape(QFrame::NoFrame);
+    m_announceScroll->setWidgetResizable(true);
+    m_announceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_announce = new QLabel(m_announceScroll);
     m_announce->setObjectName(QStringLiteral("subPopoverAnnounceText"));
     // The provider wrote this, so it is never read as markup.
     m_announce->setTextFormat(Qt::PlainText);
     m_announce->setWordWrap(true);
-    announceLayout->addWidget(m_announce);
+    m_announce->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_announceScroll->setWidget(m_announce);
+    announceLayout->addWidget(m_announceScroll);
     m_announceBox->hide();
     root->addWidget(m_announceBox);
 
@@ -186,18 +198,19 @@ SubscriptionPopover::SubscriptionPopover(std::function<void(int)> updateNow, QWi
     });
 
     themeManager()->RegisterStyle(this, QStringLiteral(R"(
-QFrame#subPopoverCard { background: #171B21; border: 1px solid #2F3136; border-radius: 10px; }
+QFrame#subPopoverCard { background: #171B21; border: 1px solid #2F3136; border-radius: %RADIUS_PANEL%px; }
 QLabel#subPopoverName { color: #F1F3F5; font-size: 15px; }
 QLabel#subPopoverMuted { color: #A4ABB4; font-size: 12px; background: transparent; }
 QLabel#subPopoverExpiry { font-size: 12px; background: transparent; }
-QFrame#subPopoverAnnounce { background: #193452; border: none; border-radius: 6px; }
+QFrame#subPopoverAnnounce { background: #193452; border: none; border-radius: %RADIUS_CONTROL%px; }
+QScrollArea#subPopoverAnnounceScroll, QScrollArea#subPopoverAnnounceScroll > QWidget > QWidget { background: transparent; }
 QLabel#subPopoverAnnounceText { color: #F1F3F5; font-size: 12px; background: transparent; }
 QPushButton#subPopoverLink {
-    background: transparent; border: 1px solid #2F3136; border-radius: 5px;
+    background: transparent; border: 1px solid #2F3136; border-radius: %RADIUS_ITEM%px;
     color: #A4ABB4; font-size: 12px; padding: 3px 9px;
 }
 QPushButton#subPopoverLink:hover { background: #222529; color: #F1F3F5; border-color: #4A4F57; }
-QToolButton#subPopoverMute { background: transparent; border: 1px solid #2F3136; border-radius: 5px; }
+QToolButton#subPopoverMute { background: transparent; border: 1px solid #2F3136; border-radius: %RADIUS_ITEM%px; }
 QToolButton#subPopoverMute:hover { background: #222529; border-color: #4A4F57; }
 QToolButton#subPopoverMute:checked { background: #222529; }
 )"));
@@ -222,6 +235,10 @@ void SubscriptionPopover::fill(const std::shared_ptr<Configs::Group> &group) {
     const auto announce = provider.announce.trimmed();
     m_announceBox->setVisible(!announce.isEmpty());
     m_announce->setText(withBreakOpportunities(announce));
+    // Sized here, not by adjustSize(): that caps a window at two thirds of the screen and squeezed a long notice until it was cut.
+    m_announce->ensurePolished();
+    const int textWidth = kCardWidth - 2 * (kCardMargin + kAnnounceMargin) - 2;
+    m_announceScroll->setFixedHeight(qMin(m_announce->heightForWidth(textWidth), kAnnounceMaxHeight));
 
     const auto setLink = [](QPushButton *button, const QString &url) {
         button->setVisible(!url.isEmpty());
@@ -281,7 +298,7 @@ void SubscriptionPopover::fill(const std::shared_ptr<Configs::Group> &group) {
     const QString line = footer.join(QStringLiteral(" · "));
     m_updated->setToolTip(schedule.source == Subscription::AutoUpdatePlan::Source::server ? tr("The provider sets this cycle.") : QString());
     // Budget from the card, not a constant: a translated cycle is wider than the English one.
-    const int budget = kCardWidth - 14 * 2 - m_refresh->sizeHint().width() - 6;
+    const int budget = kCardWidth - kCardMargin * 2 - m_refresh->sizeHint().width() - 6;
     m_updated->setText(m_updated->fontMetrics().elidedText(line, Qt::ElideRight, budget));
     m_refresh->setVisible(!group->url.isEmpty());
 }

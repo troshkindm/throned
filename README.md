@@ -86,18 +86,25 @@ Legacy Hijack and System DNS settings have been removed. Use TUN mode for applic
 
 <br>
 
-Routing, Simple mode — rules sorted into application, domain, rule-set and
-address cards:
+Routing, Simple mode — rules in cards by kind, with one field on top to find a
+rule or add one:
 
 <img src="docs/ui-preview/routes-simple-en.png" width="700" alt="Routing profile editor">
+
+Type a name and it looks everywhere at once: your rules in every list, the
+programs on this computer and the ready-made sets, and says in plain words what
+each choice would add. A pasted list is sorted into the cards on its own:
+
+<img src="docs/ui-preview/routes-search-en.png" width="700" alt="Find or add a rule">
+
+Quick lists — the same rules as plain text, one per line, each line tagged with
+what it matches:
+
+<img src="docs/ui-preview/routes-paste-en.png" width="700" alt="Quick lists as text">
 
 Advanced mode — the real ordered rule list, first match wins:
 
 <img src="docs/ui-preview/routes-advanced-en.png" width="700" alt="Advanced routing">
-
-Paste a rule list as text:
-
-<img src="docs/ui-preview/routes-paste-en.png" width="560" alt="Paste rule list">
 
 A rule built from a live connection:
 
@@ -242,9 +249,9 @@ problem.
 
 | Component | Version |
 | --- | --- |
-| sing-box | v1.15.0-alpha.13 (throneproj fork) |
+| sing-box | v1.15.0-alpha.16 (throneproj fork) |
 | Xray-core | throneproj fork |
-| sing-tun | v0.9.0-beta.4 |
+| sing-tun | v0.9.7 (pre-release) |
 | Qt | 6.11.1–6.11.2 (target-dependent) |
 | Go | 1.27 (1.26 for the legacy Windows and macOS builds) |
 

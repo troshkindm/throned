@@ -3186,6 +3186,18 @@ It is suggested that each image&apos;s size be less than 100KB.</source>
         <source>Missing profile (#%1)</source>
         <translation>Отсутствующий профиль (#%1)</translation>
     </message>
+    <message>
+        <source>Global (%1)</source>
+        <translation>Глобальный (%1)</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation>Глобальный</translation>
+    </message>
+    <message>
+        <source>Routing profile this group&apos;s profiles use. Global: the Routing menu&apos;s choice.</source>
+        <translation>Профиль маршрутизации для профилей этой группы. Глобальный: выбор в меню «Маршруты».</translation>
+    </message>
 </context>
 <context>
     <name>DialogEditGroupAdvanced</name>
@@ -7133,6 +7145,18 @@ https://matsuridayo.github.io/n-configuration/#vpn-tun</translation>
         <source>4</source>
         <translation>4</translation>
     </message>
+    <message>
+        <source>Connect to the current network&apos;s gateway instead of the server address</source>
+        <translation>Подключаться к шлюзу текущей сети вместо адреса сервера</translation>
+    </message>
+    <message>
+        <source>Use network gateway</source>
+        <translation>Использовать шлюз сети</translation>
+    </message>
+    <message>
+        <source>Network gateway</source>
+        <translation>Шлюз сети</translation>
+    </message>
 </context>
 <context>
     <name>EditTailScale</name>
@@ -10246,6 +10270,70 @@ Error: %1</source>
         <source>The sing-box API is disabled. Set a listen port in Settings &gt; Integration Settings &gt; Core APIs.</source>
         <translation>API sing-box отключен. Укажите прослушиваемый порт в разделе Настройки &gt; Настройки интеграции &gt; API ядра.</translation>
     </message>
+    <message>
+        <source>Restore default order</source>
+        <translation>Восстановить порядок по умолчанию</translation>
+    </message>
+    <message>
+        <source>Reorder columns</source>
+        <translation>Изменить порядок колонок</translation>
+    </message>
+    <message>
+        <source>Drag the columns into the order you want.</source>
+        <translation>Перетащите колонки в нужном порядке.</translation>
+    </message>
+    <message>
+        <source>Bypass WARP</source>
+        <translation>В обход WARP</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Неизвестно</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n profile(s) could not be tested because the network was unavailable.</source>
+        <translation>
+            <numerusform>%n профиль не удалось протестировать: сеть была недоступна.</numerusform>
+            <numerusform>%n профиля не удалось протестировать: сеть была недоступна.</numerusform>
+            <numerusform>%n профилей не удалось протестировать: сеть была недоступна.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add to favourites</source>
+        <translation>Добавить в избранное</translation>
+    </message>
+    <message>
+        <source>Remove from favourites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>No favourites yet</source>
+        <translation>В избранном пока пусто</translation>
+    </message>
+    <message>
+        <source>Right-click a server and add it to favourites to keep it here, from any group.</source>
+        <translation>Нажмите правой кнопкой на сервер и добавьте его в избранное: он будет здесь, из какой бы группы ни был.</translation>
+    </message>
+    <message>
+        <source>Back to the group</source>
+        <translation>Вернуться к группе</translation>
+    </message>
+    <message>
+        <source>Show favourites</source>
+        <translation>Показать избранное</translation>
+    </message>
+    <message>
+        <source>Favourites button</source>
+        <translation>Кнопка избранного</translation>
+    </message>
+    <message>
+        <source>Nothing matches “%1”</source>
+        <translation>Ничего не найдено по «%1»</translation>
+    </message>
+    <message>
+        <source>Clear the search to see the list again.</source>
+        <translation>Очистите поиск, чтобы снова увидеть список.</translation>
+    </message>
 </context>
 <context>
     <name>SimpleModeNotice</name>
@@ -10834,6 +10922,10 @@ Error: %1</source>
     <message>
         <source>Traffic</source>
         <translation>Трафик</translation>
+    </message>
+    <message>
+        <source>The network was down during the test, so it says nothing about this profile.</source>
+        <translation>Во время теста сеть была недоступна, поэтому о профиле ничего не известно.</translation>
     </message>
 </context>
 <context>
@@ -12817,6 +12909,14 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <source>real connections failing — retried soon</source>
         <translation>реальные подключения не проходят — скоро повтор</translation>
     </message>
+    <message>
+        <source>SOCKS profiles that use the network gateway have no fixed server to scan</source>
+        <translation>У профилей SOCKS, использующих шлюз сети, нет фиксированного сервера для сканирования</translation>
+    </message>
+    <message>
+        <source>SOCKS profiles that use the network gateway have no fixed server address to replace</source>
+        <translation>У профилей SOCKS, использующих шлюз сети, нет фиксированного адреса сервера, который можно заменить</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -12848,10 +12948,6 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Выключено: остается в профиле, но не попадает в конфигурацию.</translation>
     </message>
     <message>
-        <source>No entries. An empty list is left out of the config.</source>
-        <translation>Записей нет. Пустой список не попадает в конфигурацию.</translation>
-    </message>
-    <message>
         <source>example.com, 10.0.0.0/8, app.exe or ruleset:name</source>
         <translation>example.com, 10.0.0.0/8, app.exe или ruleset:имя</translation>
     </message>
@@ -12866,6 +12962,30 @@ Throne продолжает попытки в фоне; перезапуск Thr
     <message>
         <source>The %1 list also has rows at %2.</source>
         <translation>У списка «%1» есть и другие строки: %2.</translation>
+    </message>
+    <message>
+        <source>Edit as text</source>
+        <translation>Редактировать как текст</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>One entry per line</source>
+        <translation>По одной записи в строке</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Copy all</source>
+        <translation>Копировать все</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
     </message>
 </context>
 <context>
@@ -12931,8 +13051,8 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Ошибок: %1</translation>
     </message>
     <message>
-        <source>Only differs from Proxy while an exit is on (Routing Settings &gt; Exit): these sites skip it and leave through the selected profile.</source>
-        <translation>Отличается от «Прокси» только при включенном выходе (Настройки маршрутизации &gt; Выход): эти сайты идут в обход него и выходят через выбранный профиль.</translation>
+        <source>Like Proxy, but skips WARP while it is on.</source>
+        <translation>Как «Прокси», но в обход WARP, пока он включен.</translation>
     </message>
 </context>
 <context>
@@ -13242,6 +13362,10 @@ Stop routing to that endpoint&apos;s inner hops?</source>
         <source>%1: &quot;%2&quot;: %3</source>
         <translation>%1: «%2»: %3</translation>
     </message>
+    <message>
+        <source>Quick lists</source>
+        <translation>Быстрые списки</translation>
+    </message>
 </context>
 <context>
     <name>RouteProfileSimpleEditor</name>
@@ -13298,34 +13422,6 @@ Stop routing to that endpoint&apos;s inner hops?</source>
         <translation>Приложения</translation>
     </message>
     <message>
-        <source>Match by installed app, running process, or executable.</source>
-        <translation>Выбор установленной программы, процесса или файла.</translation>
-    </message>
-    <message>
-        <source>Domains</source>
-        <translation>Домены</translation>
-    </message>
-    <message>
-        <source>Match domain names, suffixes, keywords, and regexes.</source>
-        <translation>Домены, суффиксы, ключевые слова и регулярные выражения.</translation>
-    </message>
-    <message>
-        <source>Rule sets</source>
-        <translation>Наборы правил</translation>
-    </message>
-    <message>
-        <source>Remote geosite lists, matched as a whole.</source>
-        <translation>Удалённые списки geosite целиком.</translation>
-    </message>
-    <message>
-        <source>IP addresses &amp; ranges</source>
-        <translation>IP-адреса и диапазоны</translation>
-    </message>
-    <message>
-        <source>Match destination IP addresses, CIDR ranges, and geoip lists.</source>
-        <translation>IP-адреса назначения, диапазоны CIDR и списки geoip.</translation>
-    </message>
-    <message>
         <source>Advanced / raw rules</source>
         <translation>Расширенные / raw-правила</translation>
     </message>
@@ -13370,10 +13466,6 @@ Stop routing to that endpoint&apos;s inner hops?</source>
         <translation>Трафик, который должен идти через proxy-outbound.</translation>
     </message>
     <message>
-        <source>Add</source>
-        <translation>Добавить</translation>
-    </message>
-    <message>
         <source>No rules added yet.</source>
         <translation>Правила пока не добавлены.</translation>
     </message>
@@ -13398,50 +13490,6 @@ Stop routing to that endpoint&apos;s inner hops?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Add routing rule</source>
-        <translation>Добавить правило маршрутизации</translation>
-    </message>
-    <message>
-        <source>Paste one or more destination IP addresses or CIDR ranges, one per line.</source>
-        <translation>Вставьте IP-адреса или диапазоны CIDR, по одному на строку.</translation>
-    </message>
-    <message>
-        <source>Paste one or more values, one per line, or choose several rule sets.</source>
-        <translation>Вставьте несколько значений по одному на строку или выберите наборы правил.</translation>
-    </message>
-    <message>
-        <source>IP / CIDR</source>
-        <translation>IP / CIDR</translation>
-    </message>
-    <message>
-        <source>GeoIP rule set</source>
-        <translation>Набор GeoIP</translation>
-    </message>
-    <message>
-        <source>Domain</source>
-        <translation>Домен</translation>
-    </message>
-    <message>
-        <source>Domain suffix</source>
-        <translation>Суффикс домена</translation>
-    </message>
-    <message>
-        <source>Domain keyword</source>
-        <translation>Ключевое слово домена</translation>
-    </message>
-    <message>
-        <source>Domain regex</source>
-        <translation>Регулярное выражение домена</translation>
-    </message>
-    <message>
-        <source>Geosite rule set</source>
-        <translation>Набор Geosite</translation>
-    </message>
-    <message>
-        <source>One value per line…</source>
-        <translation>Одно значение на строку…</translation>
-    </message>
-    <message>
         <source>Search rule sets…</source>
         <translation>Поиск наборов правил…</translation>
     </message>
@@ -13450,54 +13498,12 @@ Stop routing to that endpoint&apos;s inner hops?</source>
         <translation>Добавить выбранное</translation>
     </message>
     <message>
-        <source>Filter…</source>
-        <translation>Фильтр…</translation>
-    </message>
-    <message>
-        <source>Nothing matches this filter.</source>
-        <translation>Под фильтр ничего не подходит.</translation>
-    </message>
-    <message>
         <source>+%1 more</source>
         <translation>ещё %1</translation>
     </message>
     <message>
         <source>Show less</source>
         <translation>Свернуть</translation>
-    </message>
-    <message>
-        <source>Paste list</source>
-        <translation>Вставить списком</translation>
-    </message>
-    <message>
-        <source>Edit every rule of this action as plain text.</source>
-        <translation>Редактировать все правила этого действия обычным текстом.</translation>
-    </message>
-    <message>
-        <source>Paste rule list</source>
-        <translation>Список правил</translation>
-    </message>
-    <message>
-        <source>Every rule of “%1”, one per line. Editing here replaces the whole list, and each entry lands in its own card automatically.</source>
-        <translation>Все правила «%1», по одному на строку. Список заменяется целиком, а каждая запись сама попадает в нужную карточку.</translation>
-    </message>
-    <message>
-        <source>Prefixes: domain:  suffix:  keyword:  regex:  ruleset:  ip:  processName:  processPath:
-A line without a prefix is recognised on its own — sing-box spellings (domain_suffix, process_name, rule_set…) are accepted too.</source>
-        <translation>Префиксы: domain:  suffix:  keyword:  regex:  ruleset:  ip:  processName:  processPath:
-Строка без префикса распознаётся сама — написание из sing-box (domain_suffix, process_name, rule_set…) тоже принимается.</translation>
-    </message>
-    <message>
-        <source>Apply list</source>
-        <translation>Применить список</translation>
-    </message>
-    <message>
-        <source>Nothing to add yet.</source>
-        <translation>Пока нечего добавлять.</translation>
-    </message>
-    <message>
-        <source>%1 line(s) will be dropped — add a prefix to keep them: %2</source>
-        <translation>Строк будет отброшено: %1 — добавьте префикс, чтобы сохранить: %2</translation>
     </message>
     <message>
         <source>domains</source>
@@ -13574,6 +13580,66 @@ A line without a prefix is recognised on its own — sing-box spellings (domain_
     <message>
         <source>New profile group…</source>
         <translation>Новая группа через профиль…</translation>
+    </message>
+    <message>
+        <source>All traffic of these programs.</source>
+        <translation>Весь трафик этих программ.</translation>
+    </message>
+    <message>
+        <source>Already in this list.</source>
+        <translation>Уже есть в этом списке.</translation>
+    </message>
+    <message>
+        <source>Catalog…</source>
+        <translation>Каталог…</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Выбрать…</translation>
+    </message>
+    <message>
+        <source>Destination addresses, ranges and GeoIP lists.</source>
+        <translation>Адреса назначения, диапазоны и списки GeoIP.</translation>
+    </message>
+    <message>
+        <source>Domains, with their subdomains or exact.</source>
+        <translation>Домены: с поддоменами или точные.</translation>
+    </message>
+    <message>
+        <source>IP addresses</source>
+        <translation>IP-адреса</translation>
+    </message>
+    <message>
+        <source>Maintained lists of whole services.</source>
+        <translation>Готовые списки адресов целых сервисов.</translation>
+    </message>
+    <message>
+        <source>Nothing in this list matches &quot;%1&quot;.</source>
+        <translation>В этом списке нет ничего похожего на «%1».</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Pick one or more rule sets. Each is matched as a whole.</source>
+        <translation>Выберите один или несколько наборов правил. Каждый сопоставляется целиком.</translation>
+    </message>
+    <message>
+        <source>Ready-made sets</source>
+        <translation>Готовые наборы</translation>
+    </message>
+    <message>
+        <source>Sites</source>
+        <translation>Сайты</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n rule(s) added.</source>
+        <translation>
+            <numerusform>Добавлено %n правило.</numerusform>
+            <numerusform>Добавлено %n правила.</numerusform>
+            <numerusform>Добавлено %n правил.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -13689,6 +13755,42 @@ A line without a prefix is recognised on its own — sing-box spellings (domain_
     <message>
         <source>This rule&apos;s profile no longer exists. Pick another one to see the JSON.</source>
         <translation>Профиль этого правила больше не существует. Выберите другой, чтобы увидеть JSON.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>%1 applies, Esc reverts</source>
+        <translation>%1 — применить, Esc — отменить</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>ещё %n</numerusform>
+            <numerusform>ещё %n</numerusform>
+            <numerusform>ещё %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show all values</source>
+        <translation>Показать все значения</translation>
+    </message>
+    <message>
+        <source>Edit as text</source>
+        <translation>Редактировать как текст</translation>
+    </message>
+    <message>
+        <source>Type or paste values</source>
+        <translation>Введите или вставьте значения</translation>
+    </message>
+    <message>
+        <source>Copy &quot;%1&quot;</source>
+        <translation>Копировать «%1»</translation>
+    </message>
+    <message>
+        <source>Copy all values</source>
+        <translation>Копировать все значения</translation>
     </message>
 </context>
 <context>
@@ -14868,6 +14970,10 @@ goes to the default above.</source>
         <source>Checked %1 ago</source>
         <translation>Проверено %1 назад</translation>
     </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Неизвестно</translation>
+    </message>
 </context>
 <context>
     <name>DialogVpnAuth</name>
@@ -15005,6 +15111,26 @@ goes to the default above.</source>
     <message>
         <source>Search again</source>
         <translation>Искать снова</translation>
+    </message>
+    <message>
+        <source>Nodes, e.g. FRA or !DME</source>
+        <translation>Узлы, например FRA или !DME</translation>
+    </message>
+    <message>
+        <source>Endpoints outside the filter turn gray and the search goes on.</source>
+        <translation>Конечные точки вне фильтра становятся серыми, а поиск продолжается.</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Узел</translation>
+    </message>
+    <message>
+        <source>Every endpoint found is outside the node filter</source>
+        <translation>Все найденные конечные точки вне фильтра узлов</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Фильтр</translation>
     </message>
 </context>
 <context>
@@ -16184,6 +16310,14 @@ goes to the default above.</source>
     <message>
         <source>%1d %2h left</source>
         <translation>Осталось %1 д. %2 ч.</translation>
+    </message>
+    <message>
+        <source>Traffic</source>
+        <translation>Трафик</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <translation>Веб-сайт</translation>
     </message>
 </context>
 <context>
@@ -17837,6 +17971,10 @@ Close without saving?</source>
             <numerusform>Проверка %n резолверов системы или профиля</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Nothing confirmed yet; searching again with longer timeouts</source>
+        <translation>Пока ничего не подтверждено; повторный поиск с увеличенным временем ожидания</translation>
+    </message>
 </context>
 <context>
     <name>ScannerUi</name>
@@ -18045,6 +18183,10 @@ Close without saving?</source>
     <message>
         <source>[Kill switch] On: only traffic through Throne can leave this device.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Throned was updated: grant the core administrator rights again to turn the kill switch back on.</source>
+        <translation>Throned обновлён: выдайте ядру права администратора ещё раз, чтобы снова включить kill switch.</translation>
     </message>
 </context>
 <context>
@@ -20365,6 +20507,18 @@ Close without saving?</source>
         <source>The core reports this path as %1 and compares it letter for letter, case included, so this never matches.</source>
         <translation>Ядро определяет этот путь как %1 и сравнивает его посимвольно, с учетом регистра, поэтому это условие никогда не сработает.</translation>
     </message>
+    <message>
+        <source>An Xray full config used in a routing rule cannot have a group front or landing proxy.</source>
+        <translation>Полную конфигурацию Xray можно использовать в правиле только без входного и выходного прокси группы.</translation>
+    </message>
+    <message>
+        <source>Unknown rule-set. Use a built-in name such as geosite-google, or an http(s) URL of a .srs or .json rule-set file.</source>
+        <translation>Неизвестный набор правил. Используйте встроенное имя, например geosite-google, или http(s) URL файла набора правил .srs или .json.</translation>
+    </message>
+    <message>
+        <source>Autoselector profiles cannot be used as route rule outbound. They are inherently too heavy to be used as auxiliary outbounds.</source>
+        <translation>Профили автовыбора нельзя использовать как outbound правила маршрутизации. Они по своей природе слишком тяжелые для вспомогательных outbound.</translation>
+    </message>
 </context>
 <context>
     <name>MuxSettingsWidget</name>
@@ -20521,10 +20675,6 @@ Close without saving?</source>
     <message>
         <source>Direct</source>
         <translation>Напрямую</translation>
-    </message>
-    <message>
-        <source>Proxy without exit</source>
-        <translation>Прокси без выхода</translation>
     </message>
     <message>
         <source>Block</source>
@@ -20741,6 +20891,10 @@ Close without saving?</source>
     <message>
         <source>This rule has no conditions, so it would catch all traffic. Add a condition, or turn the rule off.</source>
         <translation>У этого правила нет условий, поэтому оно перехватит весь трафик. Добавьте условие или отключите правило.</translation>
+    </message>
+    <message>
+        <source>Bypass WARP</source>
+        <translation>В обход WARP</translation>
     </message>
 </context>
 <context>
@@ -21705,6 +21859,309 @@ Close without saving?</source>
     <message>
         <source>More warnings for the other selected programs.</source>
         <translation>Есть ещё предупреждения для других выбранных программ.</translation>
+    </message>
+</context>
+<context>
+    <name>RouteQuickTextPage</name>
+    <message>
+        <source>Always goes through the proxy.</source>
+        <translation>Всегда идёт через прокси.</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Блокировать</translation>
+    </message>
+    <message>
+        <source>Bypasses the proxy.</source>
+        <translation>Идёт в обход прокси.</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <translation>Напрямую</translation>
+    </message>
+    <message>
+        <source>Is rejected.</source>
+        <translation>Отклоняется.</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>Перенести в</translation>
+    </message>
+    <message>
+        <source>One rule per line. A leading dot also matches subdomains, # starts a comment, Ctrl+Space suggests rule sets. Right-click a line to move it to another list.</source>
+        <translation>По одному правилу на строку. Точка в начале добавляет поддомены, # начинает комментарий, Ctrl+Space подсказывает наборы правил. Правый клик по строке переносит её в другой список.</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation>Прокси</translation>
+    </message>
+    <message>
+        <source>Skips the WARP outbound.</source>
+        <translation>Идёт мимо выхода WARP.</translation>
+    </message>
+    <message>
+        <source>WARP bypass</source>
+        <translation>WARP bypass</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) will not be saved (%1): start them with a prefix such as domain:, ip: or processName:.</source>
+        <translation>
+            <numerusform>%n строка не будет сохранена (%1): начните её с префикса, например domain:, ip: или processName:.</numerusform>
+            <numerusform>%n строки не будут сохранены (%1): начните их с префикса, например domain:, ip: или processName:.</numerusform>
+            <numerusform>%n строк не будут сохранены (%1): начните их с префикса, например domain:, ip: или processName:.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RuleOmnibox</name>
+    <message>
+        <source>%1 and all its subdomains</source>
+        <translation>%1 и все его поддомены</translation>
+    </message>
+    <message>
+        <source>%1, in &quot;%2&quot;. Enter shows it.</source>
+        <translation>%1, в списке «%2». Enter покажет.</translation>
+    </message>
+    <message>
+        <source>%1, installed here. All of its traffic.</source>
+        <translation>%1, установлено на этом компьютере. Весь его трафик.</translation>
+    </message>
+    <message>
+        <source>%1, running now. All of its traffic.</source>
+        <translation>%1, сейчас запущено. Весь его трафик.</translation>
+    </message>
+    <message>
+        <source>%1: a maintained list, matched as a whole and kept up to date.</source>
+        <translation>%1: готовый список, сопоставляется целиком и обновляется сам.</translation>
+    </message>
+    <message>
+        <source>A regular expression over the address.</source>
+        <translation>Регулярное выражение по адресу.</translation>
+    </message>
+    <message>
+        <source>A whole list can be pasted here too: every line lands in its own card.</source>
+        <translation>Сюда можно вставить и целый список: каждая строка сама попадёт в свою карточку.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адрес</translation>
+    </message>
+    <message>
+        <source>Address %1</source>
+        <translation>Адрес %1</translation>
+    </message>
+    <message>
+        <source>Addresses of &quot;%1&quot;</source>
+        <translation>Адреса сервиса «%1»</translation>
+    </message>
+    <message>
+        <source>All traffic of every program with this name.</source>
+        <translation>Весь трафик всех программ с таким именем.</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>Программа</translation>
+    </message>
+    <message>
+        <source>Application %1</source>
+        <translation>Приложение %1</translation>
+    </message>
+    <message>
+        <source>Broad: it catches any address that contains this text.</source>
+        <translation>Широко: ловит любой адрес, где есть этот текст.</translation>
+    </message>
+    <message>
+        <source>Every site with &quot;%1&quot; in its address</source>
+        <translation>Любой сайт, в адресе которого есть «%1»</translation>
+    </message>
+    <message>
+        <source>Exact</source>
+        <translation>Точно</translation>
+    </message>
+    <message>
+        <source>Find or add: a site, an app, an IP address, or paste a whole list</source>
+        <translation>Найти или добавить: сайт, приложение, IP-адрес или вставьте целый список</translation>
+    </message>
+    <message>
+        <source>In your other lists</source>
+        <translation>В других ваших списках</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation>Список</translation>
+    </message>
+    <message>
+        <source>Not recognised. Try a site (example.com), an app (Example.exe) or an address (198.51.100.0/24).</source>
+        <translation>Не распознано. Попробуйте сайт (example.com), приложение (Example.exe) или адрес (198.51.100.0/24).</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Только %1</translation>
+    </message>
+    <message>
+        <source>Only this copy of %1</source>
+        <translation>Только эта копия %1</translation>
+    </message>
+    <message>
+        <source>Other options</source>
+        <translation>Другие варианты</translation>
+    </message>
+    <message>
+        <source>Programs on this computer</source>
+        <translation>Программы на этом компьютере</translation>
+    </message>
+    <message>
+        <source>Ready-made set &quot;%1&quot;</source>
+        <translation>Готовый набор «%1»</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <translation>Набор</translation>
+    </message>
+    <message>
+        <source>Shared by %1. All of their traffic.</source>
+        <translation>Общий файл программ: %1. Весь их трафик.</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Сайт</translation>
+    </message>
+    <message>
+        <source>Sites matching %1</source>
+        <translation>Сайты, подходящие под %1</translation>
+    </message>
+    <message>
+        <source>This destination address or range.</source>
+        <translation>Этот адрес или диапазон назначения.</translation>
+    </message>
+    <message>
+        <source>This exact address; subdomains are left alone.</source>
+        <translation>Только этот адрес; поддомены не затрагиваются.</translation>
+    </message>
+    <message>
+        <source>Usually what you want: www, m and every other part of the site.</source>
+        <translation>Обычно нужно именно это: и www, и m, и остальные части сайта.</translation>
+    </message>
+    <message>
+        <source>addresses: %1</source>
+        <translation>адреса: %1</translation>
+    </message>
+    <message>
+        <source>apps: %1</source>
+        <translation>приложения: %1</translation>
+    </message>
+    <message>
+        <source>not recognised: %1</source>
+        <translation>не распознано: %1</translation>
+    </message>
+    <message>
+        <source>sets: %1</source>
+        <translation>наборы: %1</translation>
+    </message>
+    <message>
+        <source>sites: %1</source>
+        <translation>сайты: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %n rule(s)</source>
+        <translation>
+            <numerusform>Добавить %n правило</numerusform>
+            <numerusform>Добавить %n правила</numerusform>
+            <numerusform>Добавить %n правил</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RuleListEditor</name>
+    <message>
+        <source># One rule per line, for example:
+example.com
+.example.org
+geosite-example
+198.51.100.0/24
+Example.exe</source>
+        <translation># По одному правилу на строку, например:
+example.com
+.example.org
+geosite-example
+198.51.100.0/24
+Example.exe</translation>
+    </message>
+    <message>
+        <source>Any domain that contains this text.</source>
+        <translation>Любой домен, содержащий этот текст.</translation>
+    </message>
+    <message>
+        <source>Domains that match this regular expression.</source>
+        <translation>Домены, подходящие под это регулярное выражение.</translation>
+    </message>
+    <message>
+        <source>Every address in this GeoIP list.</source>
+        <translation>Все адреса из этого списка GeoIP.</translation>
+    </message>
+    <message>
+        <source>Every entry of this rule set.</source>
+        <translation>Все записи этого набора правил.</translation>
+    </message>
+    <message>
+        <source>GeoIP</source>
+        <translation>GeoIP</translation>
+    </message>
+    <message>
+        <source>IP</source>
+        <translation>IP</translation>
+    </message>
+    <message>
+        <source>Not a rule, so it will not be saved. Start the line with a prefix: domain:, suffix:, keyword:, regex:, ruleset:, ip:, processName: or processPath:.</source>
+        <translation>Это не правило, поэтому строка не сохранится. Начните её с префикса: domain:, suffix:, keyword:, regex:, ruleset:, ip:, processName: или processPath:.</translation>
+    </message>
+    <message>
+        <source>Only this exact domain. Start it with a dot to include subdomains.</source>
+        <translation>Только этот домен, без поддоменов. Поставьте точку в начале, чтобы включить и их.</translation>
+    </message>
+    <message>
+        <source>This destination address or range.</source>
+        <translation>Этот адрес или диапазон назначения.</translation>
+    </message>
+    <message>
+        <source>This domain and every subdomain.</source>
+        <translation>Этот домен и все его поддомены.</translation>
+    </message>
+    <message>
+        <source>Traffic of every process with this name.</source>
+        <translation>Трафик всех процессов с этим именем.</translation>
+    </message>
+    <message>
+        <source>Traffic of this executable.</source>
+        <translation>Трафик этого исполняемого файла.</translation>
+    </message>
+    <message>
+        <source>app</source>
+        <translation>прил.</translation>
+    </message>
+    <message>
+        <source>domain</source>
+        <translation>домен</translation>
+    </message>
+    <message>
+        <source>keyword</source>
+        <translation>слово</translation>
+    </message>
+    <message>
+        <source>regex</source>
+        <translation>regex</translation>
+    </message>
+    <message>
+        <source>rule set</source>
+        <translation>набор</translation>
+    </message>
+    <message>
+        <source>suffix</source>
+        <translation>суффикс</translation>
     </message>
 </context>
 </TS>
